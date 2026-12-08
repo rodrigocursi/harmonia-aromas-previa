@@ -2,7 +2,7 @@ name: Publicar vitrine Harmonia
 on:
   push:
     branches: [main]
-    paths: [vitrine.zip]
+    paths: [vitrine.zip, ajustes-vitrine.patch, .github/workflows/publicar-vitrine.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +20,10 @@ jobs:
       - name: Extrair a vitrine
         run: |
           unzip -q vitrine.zip -d _site
+          # A atualização se aplica apenas à compilação que lhe deu origem.
+          if [ "$(git hash-object vitrine.zip)" = "db9abdda809c0283cf94dc95678c2e3bce24a786" ]; then
+            git apply --unidiff-zero --directory=_site ajustes-vitrine.patch
+          fi
           test -s _site/index.html
           test -s _site/quem-somos/index.html
       - uses: actions/upload-pages-artifact@v4
