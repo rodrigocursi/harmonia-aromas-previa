@@ -57,13 +57,13 @@ index 3b4e927..06b06a4 100644
 +    event.preventDefault();
 +    form.querySelector('[role=status]').textContent='O cadastro ainda está indisponível nesta prévia. Seu e-mail não foi enviado.';
 +    return;
-diff --git a/edition.5698fd311614845b.css b/edition.1471b4d2ee55d0c3.css
+diff --git a/edition.5698fd311614845b.css b/edition.c8b5703f9e13acf1.css
 similarity index 95%
 rename from edition.5698fd311614845b.css
-rename to edition.1471b4d2ee55d0c3.css
-index 2e3ca37..4ffeeb2 100644
+rename to edition.c8b5703f9e13acf1.css
+index 2e3ca37..2874fc7 100644
 --- a/edition.5698fd311614845b.css
-+++ b/edition.1471b4d2ee55d0c3.css
++++ b/edition.c8b5703f9e13acf1.css
 @@ -306 +306,5 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
 -.card-badges{position:absolute;z-index:1;inset:10px auto auto 10px;max-width:calc(100% - 20px);display:flex;align-items:start;flex-wrap:wrap;gap:4px;pointer-events:none}
 +#panel{max-height:calc(100vh - var(--panel-top,160px));max-height:calc(100dvh - var(--panel-top,160px));scroll-padding-block:6px}
@@ -71,10 +71,13 @@ index 2e3ca37..4ffeeb2 100644
 +.card-badges{position:absolute;z-index:1;inset:10px 10px auto;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:4px;pointer-events:none}
 +.card-badges .product-collection-badge{grid-area:1/2;justify-self:end;overflow-wrap:anywhere;text-align:end}
 +.card-badges .product-collection-badge:only-child{grid-column:1/-1}
-@@ -308 +312 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
+@@ -308,3 +312,2 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
 -.retail-picture .card-badges .retail-discount{position:static;align-self:center}
-+.retail-picture .card-badges .retail-discount{position:static;grid-area:1/1;white-space:nowrap}
-@@ -312 +316,9 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
+-.collection-kit .kit-product{position:relative}
+-.collection-kit .kit-product .product-collection-badge{position:absolute;top:6px;left:6px}
++.card-badges .retail-discount{position:static;grid-area:1/1;justify-self:start;white-space:nowrap}
++.kit-card-media{position:relative}
+@@ -312 +315,15 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
 -@media(max-width:600px){.card-badges{inset:6px auto auto 5px;max-width:calc(100% - 10px)}.product-collection-badge{font-size:.66rem;padding:4px 6px}}
 +@media(max-width:600px){.card-badges{inset:6px 5px auto}.product-collection-badge{font-size:.66rem;padding:4px 6px}}
 +
@@ -85,8 +88,14 @@ index 2e3ca37..4ffeeb2 100644
 +.ha-news{margin-top:0;margin-bottom:1.65rem;padding-top:0;border-top:0;border-bottom:1px solid #82766e}
 +.footer-credits>div{flex-wrap:wrap}
 +@media(hover:none),(prefers-reduced-motion:reduce){.retail-picture a:hover img{transform:none}}
++
++@media (max-width: 760px) {
++  .ha-news-dialog h2 { padding-inline-end: 32px; }
++  .ha-news-dialog [data-news-close] { width: 44px; height: 44px; }
++  .sample-slots label select { min-height: 44px; font-size: 16px; }
++}
 diff --git a/edition.css b/edition.css
-index 2e3ca37..4ffeeb2 100644
+index 2e3ca37..2874fc7 100644
 --- a/edition.css
 +++ b/edition.css
 @@ -306 +306,5 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
@@ -96,10 +105,13 @@ index 2e3ca37..4ffeeb2 100644
 +.card-badges{position:absolute;z-index:1;inset:10px 10px auto;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:4px;pointer-events:none}
 +.card-badges .product-collection-badge{grid-area:1/2;justify-self:end;overflow-wrap:anywhere;text-align:end}
 +.card-badges .product-collection-badge:only-child{grid-column:1/-1}
-@@ -308 +312 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
+@@ -308,3 +312,2 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
 -.retail-picture .card-badges .retail-discount{position:static;align-self:center}
-+.retail-picture .card-badges .retail-discount{position:static;grid-area:1/1;white-space:nowrap}
-@@ -312 +316,9 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
+-.collection-kit .kit-product{position:relative}
+-.collection-kit .kit-product .product-collection-badge{position:absolute;top:6px;left:6px}
++.card-badges .retail-discount{position:static;grid-area:1/1;justify-self:start;white-space:nowrap}
++.kit-card-media{position:relative}
+@@ -312 +315,15 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
 -@media(max-width:600px){.card-badges{inset:6px auto auto 5px;max-width:calc(100% - 10px)}.product-collection-badge{font-size:.66rem;padding:4px 6px}}
 +@media(max-width:600px){.card-badges{inset:6px 5px auto}.product-collection-badge{font-size:.66rem;padding:4px 6px}}
 +
@@ -110,13 +122,19 @@ index 2e3ca37..4ffeeb2 100644
 +.ha-news{margin-top:0;margin-bottom:1.65rem;padding-top:0;border-top:0;border-bottom:1px solid #82766e}
 +.footer-credits>div{flex-wrap:wrap}
 +@media(hover:none),(prefers-reduced-motion:reduce){.retail-picture a:hover img{transform:none}}
-diff --git a/home.6ed732c3aa80a886.js b/home.c880515bb88e81d3.js
++
++@media (max-width: 760px) {
++  .ha-news-dialog h2 { padding-inline-end: 32px; }
++  .ha-news-dialog [data-news-close] { width: 44px; height: 44px; }
++  .sample-slots label select { min-height: 44px; font-size: 16px; }
++}
+diff --git a/home.6ed732c3aa80a886.js b/home.14cd24bb13d555ba.js
 similarity index 75%
 rename from home.6ed732c3aa80a886.js
-rename to home.c880515bb88e81d3.js
-index f45a40c..08b9256 100644
+rename to home.14cd24bb13d555ba.js
+index f45a40c..8e46e99 100644
 --- a/home.6ed732c3aa80a886.js
-+++ b/home.c880515bb88e81d3.js
++++ b/home.14cd24bb13d555ba.js
 @@ -53,0 +54,7 @@ function featuredShelf() {
 +function scentOfferRow({product, offer}) {
 +  const terms=offer && offerTerms(product,offer);
@@ -135,14 +153,16 @@ index f45a40c..08b9256 100644
 @@ -70 +79 @@ function kitSection() {
 -  return '<section class="kit-section" aria-labelledby="kit-title"><div class="frame"><div class="shop-heading"><h2 id="kit-title">Kits de <em>criação.</em></h2><div class="kit-actions"><a class="underlink" href="#/monte-seu-kit">Montar meu kit</a><div class="kit-controls"><button type="button" data-kit-step="-1" aria-label="Kits anteriores" aria-controls="home-kit-track" disabled>'+icon('chev')+'</button><button type="button" data-kit-step="1" aria-label="Próximos kits" aria-controls="home-kit-track">'+icon('chev')+'</button></div></div></div><div class="kit-grid kit-track" id="home-kit-track" role="region" aria-label="Kits de criação" tabindex="0">'+items.map(([label,category,id])=>{
 +  return '<section class="kit-section" aria-labelledby="kit-title"><div class="frame"><div class="shop-heading"><h2 id="kit-title">Kits de <em>criação.</em></h2><div class="kit-actions"><a class="underlink" href="'+categoryLink('kits-promocionais')+'">Todos os kits</a><a class="underlink" href="#/monte-seu-kit">Montar meu kit</a><div class="kit-controls"><button type="button" data-kit-step="-1" aria-label="Kits anteriores" aria-controls="home-kit-track" disabled>'+icon('chev')+'</button><button type="button" data-kit-step="1" aria-label="Próximos kits" aria-controls="home-kit-track">'+icon('chev')+'</button></div></div></div><div class="kit-grid kit-track" id="home-kit-track" role="region" aria-label="Kits de criação" tabindex="0">'+items.map(([label,category,id])=>{
-@@ -74,2 +83,5 @@ function kitSection() {
+@@ -74,3 +83,6 @@ function kitSection() {
 -    return '<article class="collection-kit" data-retail-id="'+esc(key(p.url))+'"><div class="kit-heading"><h3>'+esc(label)+'</h3><a class="underlink" href="'+categoryLink(category)+'">Todos os kits</a></div><a class="kit-product" href="'+slug('produto',p)+'">'+pic(p) +collectionBadge(p)+'<strong>'+esc(p.name)+'</strong></a>'+
 -      (contents.length?'<details class="kit-contents"><summary>Ver aromas do kit</summary><p>'+esc(contents.join(' · '))+'</p></details>':'')+
+-      '<div class="kit-offer">'+shelfPrice(p,offer)+shelfAction(shelfProductLink(p,offer),'cover-buy')+'</div></article>';
 +    const customLabel=kitPdpProfile(p)?'Escolher fragrâncias':isComponentKit(p)?'Escolher componentes':'';
 +    const detailUrl=shelfProductLink(p,offer);
-+    const customizeUrl=detailUrl+(detailUrl.includes('?')?'&':'?')+'composicao=personalizada';
-+    return '<article class="collection-kit" data-retail-id="'+esc(key(p.url))+'"><div class="kit-heading"><h3><a href="'+esc(categoryLink(category))+'">'+esc(label)+'</a></h3></div><a class="kit-product" href="'+slug('produto',p)+'">'+pic(p) +collectionBadge(p)+'<strong>'+esc(p.name)+'</strong></a>'+
++    const customizeUrl=shelfProductLink(p,offer,'personalizada');
++    return '<article class="collection-kit" data-retail-id="'+esc(key(p.url))+'"><div class="kit-heading"><h3><a href="'+esc(categoryLink(category))+'">'+esc(label)+'</a></h3></div><div class="kit-card-media"><a class="kit-product" href="'+esc(detailUrl)+'">'+pic(p)+'<strong>'+esc(p.name)+'</strong></a>'+shelfBadges(p,offer)+'</div>'+
 +      (customLabel?'<a class="underlink kit-custom-link" href="'+esc(customizeUrl)+'">'+customLabel+'</a>':contents.length?'<details class="kit-contents"><summary>Ver aromas do kit</summary><p>'+esc(contents.join(' · '))+'</p></details>':'')+
++      '<div class="kit-offer">'+shelfPrice(p,offer)+shelfAction(detailUrl,'cover-buy')+'</div></article>';
 @@ -113,2 +124,0 @@ function packComparison() {
 -  const baseUnit=skuIndex.get('BP000'),baseOffer=baseUnit&&availableOffers(baseUnit).find(o=>previewQuantityPrices.has(o.sku));
 -  const volumeLink=baseOffer?'<a class="underlink" href="'+esc(slug('produto',baseUnit)+'?sku='+baseOffer.sku)+'">Ver preço por quantidade da Base Perfumaria</a>':'';
@@ -159,7 +179,7 @@ index f45a40c..08b9256 100644
 +  const guides=articles.length?'<section class="guide-section frame"><div class="guide-image">'+homeImg('hero','Frascos de perfume sobre uma bancada iluminada')+'</div><div class="guide-links"><a class="blog-link" href="'+slug('pagina',blog)+'">Blog da Harmonia '+icon('chev')+'</a><h2>Guias de <em>preparo.</em></h2>'+articles.slice(0,3).map(article=>'<a href="'+esc(slug('pagina',article))+'"><strong>'+esc(article.name)+'</strong>'+icon('chev')+'</a>').join('')+'</div></section>':'';
 +  return guides+
 diff --git a/home.js b/home.js
-index f45a40c..08b9256 100644
+index f45a40c..8e46e99 100644
 --- a/home.js
 +++ b/home.js
 @@ -53,0 +54,7 @@ function featuredShelf() {
@@ -180,14 +200,16 @@ index f45a40c..08b9256 100644
 @@ -70 +79 @@ function kitSection() {
 -  return '<section class="kit-section" aria-labelledby="kit-title"><div class="frame"><div class="shop-heading"><h2 id="kit-title">Kits de <em>criação.</em></h2><div class="kit-actions"><a class="underlink" href="#/monte-seu-kit">Montar meu kit</a><div class="kit-controls"><button type="button" data-kit-step="-1" aria-label="Kits anteriores" aria-controls="home-kit-track" disabled>'+icon('chev')+'</button><button type="button" data-kit-step="1" aria-label="Próximos kits" aria-controls="home-kit-track">'+icon('chev')+'</button></div></div></div><div class="kit-grid kit-track" id="home-kit-track" role="region" aria-label="Kits de criação" tabindex="0">'+items.map(([label,category,id])=>{
 +  return '<section class="kit-section" aria-labelledby="kit-title"><div class="frame"><div class="shop-heading"><h2 id="kit-title">Kits de <em>criação.</em></h2><div class="kit-actions"><a class="underlink" href="'+categoryLink('kits-promocionais')+'">Todos os kits</a><a class="underlink" href="#/monte-seu-kit">Montar meu kit</a><div class="kit-controls"><button type="button" data-kit-step="-1" aria-label="Kits anteriores" aria-controls="home-kit-track" disabled>'+icon('chev')+'</button><button type="button" data-kit-step="1" aria-label="Próximos kits" aria-controls="home-kit-track">'+icon('chev')+'</button></div></div></div><div class="kit-grid kit-track" id="home-kit-track" role="region" aria-label="Kits de criação" tabindex="0">'+items.map(([label,category,id])=>{
-@@ -74,2 +83,5 @@ function kitSection() {
+@@ -74,3 +83,6 @@ function kitSection() {
 -    return '<article class="collection-kit" data-retail-id="'+esc(key(p.url))+'"><div class="kit-heading"><h3>'+esc(label)+'</h3><a class="underlink" href="'+categoryLink(category)+'">Todos os kits</a></div><a class="kit-product" href="'+slug('produto',p)+'">'+pic(p) +collectionBadge(p)+'<strong>'+esc(p.name)+'</strong></a>'+
 -      (contents.length?'<details class="kit-contents"><summary>Ver aromas do kit</summary><p>'+esc(contents.join(' · '))+'</p></details>':'')+
+-      '<div class="kit-offer">'+shelfPrice(p,offer)+shelfAction(shelfProductLink(p,offer),'cover-buy')+'</div></article>';
 +    const customLabel=kitPdpProfile(p)?'Escolher fragrâncias':isComponentKit(p)?'Escolher componentes':'';
 +    const detailUrl=shelfProductLink(p,offer);
-+    const customizeUrl=detailUrl+(detailUrl.includes('?')?'&':'?')+'composicao=personalizada';
-+    return '<article class="collection-kit" data-retail-id="'+esc(key(p.url))+'"><div class="kit-heading"><h3><a href="'+esc(categoryLink(category))+'">'+esc(label)+'</a></h3></div><a class="kit-product" href="'+slug('produto',p)+'">'+pic(p) +collectionBadge(p)+'<strong>'+esc(p.name)+'</strong></a>'+
++    const customizeUrl=shelfProductLink(p,offer,'personalizada');
++    return '<article class="collection-kit" data-retail-id="'+esc(key(p.url))+'"><div class="kit-heading"><h3><a href="'+esc(categoryLink(category))+'">'+esc(label)+'</a></h3></div><div class="kit-card-media"><a class="kit-product" href="'+esc(detailUrl)+'">'+pic(p)+'<strong>'+esc(p.name)+'</strong></a>'+shelfBadges(p,offer)+'</div>'+
 +      (customLabel?'<a class="underlink kit-custom-link" href="'+esc(customizeUrl)+'">'+customLabel+'</a>':contents.length?'<details class="kit-contents"><summary>Ver aromas do kit</summary><p>'+esc(contents.join(' · '))+'</p></details>':'')+
++      '<div class="kit-offer">'+shelfPrice(p,offer)+shelfAction(detailUrl,'cover-buy')+'</div></article>';
 @@ -113,2 +124,0 @@ function packComparison() {
 -  const baseUnit=skuIndex.get('BP000'),baseOffer=baseUnit&&availableOffers(baseUnit).find(o=>previewQuantityPrices.has(o.sku));
 -  const volumeLink=baseOffer?'<a class="underlink" href="'+esc(slug('produto',baseUnit)+'?sku='+baseOffer.sku)+'">Ver preço por quantidade da Base Perfumaria</a>':'';
@@ -204,15 +226,17 @@ index f45a40c..08b9256 100644
 +  const guides=articles.length?'<section class="guide-section frame"><div class="guide-image">'+homeImg('hero','Frascos de perfume sobre uma bancada iluminada')+'</div><div class="guide-links"><a class="blog-link" href="'+slug('pagina',blog)+'">Blog da Harmonia '+icon('chev')+'</a><h2>Guias de <em>preparo.</em></h2>'+articles.slice(0,3).map(article=>'<a href="'+esc(slug('pagina',article))+'"><strong>'+esc(article.name)+'</strong>'+icon('chev')+'</a>').join('')+'</div></section>':'';
 +  return guides+
 diff --git a/index.html b/index.html
-index eb13994..306ed48 100644
+index eb13994..2d0e4c4 100644
 --- a/index.html
 +++ b/index.html
 @@ -8 +8 @@
 -<link rel="stylesheet" href="./storefront.50fff118e66f7131.css"><link rel="stylesheet" href="./atelier.css"><link rel="stylesheet" href="./collection.css"><link rel="stylesheet" href="./catalog-room.d845a5dddc15b151.css"><link rel="stylesheet" href="./story.css"><link rel="stylesheet" href="./edition.5698fd311614845b.css">
-+<link rel="stylesheet" href="./storefront.50fff118e66f7131.css"><link rel="stylesheet" href="./atelier.css"><link rel="stylesheet" href="./collection.css"><link rel="stylesheet" href="./catalog-room.d845a5dddc15b151.css"><link rel="stylesheet" href="./story.css"><link rel="stylesheet" href="./edition.1471b4d2ee55d0c3.css">
-@@ -16 +16 @@
++<link rel="stylesheet" href="./storefront.50fff118e66f7131.css"><link rel="stylesheet" href="./atelier.css"><link rel="stylesheet" href="./collection.css"><link rel="stylesheet" href="./catalog-room.d845a5dddc15b151.css"><link rel="stylesheet" href="./story.css"><link rel="stylesheet" href="./edition.c8b5703f9e13acf1.css">
+@@ -16,2 +16,2 @@
 -<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.d3d704e43446c52b.js"></script><script src="./home.6ed732c3aa80a886.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.d44cd9c45939ad7f.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.83f753f91d1713bd.js"></script>
-+<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.a32f9e6825617a0d.js"></script><script src="./home.c880515bb88e81d3.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.d44cd9c45939ad7f.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.3dca8adee15e5a8c.js"></script>
+-<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4a4b324f2e356a82.js"></script><script src="./volume-pricing.js"></script><script src="./checkout-preview.500233737d13d0a5.js"></script><script src="./storefront.cae33c8281f6a5fd.js"></script></body></html>
++<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.a32f9e6825617a0d.js"></script><script src="./home.14cd24bb13d555ba.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.d44cd9c45939ad7f.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.3dca8adee15e5a8c.js"></script>
++<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4a4b324f2e356a82.js"></script><script src="./volume-pricing.js"></script><script src="./checkout-preview.500233737d13d0a5.js"></script><script src="./storefront.0ab1e9aecd1d3627.js"></script></body></html>
 diff --git a/navigation.d3d704e43446c52b.js b/navigation.a32f9e6825617a0d.js
 similarity index 90%
 rename from navigation.d3d704e43446c52b.js
@@ -309,12 +333,77 @@ index c41ea0f..f2c67cd 100644
 -      if (event.pointerType==='mouse' && navMode==='hover') hideMenuTimer=setTimeout(()=>toggleMenu(false),200);
 +      if (event.pointerType==='mouse' && navMode==='hover') hideMenuTimer=setTimeout(()=>{if(!panel.contains(document.activeElement))toggleMenu(false);},200);
 diff --git a/quem-somos/index.html b/quem-somos/index.html
-index 8c28fe5..406915e 100644
+index 8c28fe5..fba3fe9 100644
 --- a/quem-somos/index.html
 +++ b/quem-somos/index.html
 @@ -8 +8 @@
 -<link rel="stylesheet" href="./storefront.50fff118e66f7131.css"><link rel="stylesheet" href="./atelier.css"><link rel="stylesheet" href="./collection.css"><link rel="stylesheet" href="./catalog-room.d845a5dddc15b151.css"><link rel="stylesheet" href="./story.css"><link rel="stylesheet" href="./edition.5698fd311614845b.css">
-+<link rel="stylesheet" href="./storefront.50fff118e66f7131.css"><link rel="stylesheet" href="./atelier.css"><link rel="stylesheet" href="./collection.css"><link rel="stylesheet" href="./catalog-room.d845a5dddc15b151.css"><link rel="stylesheet" href="./story.css"><link rel="stylesheet" href="./edition.1471b4d2ee55d0c3.css">
-@@ -16 +16 @@
++<link rel="stylesheet" href="./storefront.50fff118e66f7131.css"><link rel="stylesheet" href="./atelier.css"><link rel="stylesheet" href="./collection.css"><link rel="stylesheet" href="./catalog-room.d845a5dddc15b151.css"><link rel="stylesheet" href="./story.css"><link rel="stylesheet" href="./edition.c8b5703f9e13acf1.css">
+@@ -16,2 +16,2 @@
 -<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.d3d704e43446c52b.js"></script><script src="./home.6ed732c3aa80a886.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.d44cd9c45939ad7f.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.83f753f91d1713bd.js"></script>
-+<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.a32f9e6825617a0d.js"></script><script src="./home.c880515bb88e81d3.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.d44cd9c45939ad7f.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.3dca8adee15e5a8c.js"></script>
+-<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4a4b324f2e356a82.js"></script><script src="./volume-pricing.js"></script><script src="./checkout-preview.500233737d13d0a5.js"></script><script src="./storefront.cae33c8281f6a5fd.js"></script></body></html>
++<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.a32f9e6825617a0d.js"></script><script src="./home.14cd24bb13d555ba.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.d44cd9c45939ad7f.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.3dca8adee15e5a8c.js"></script>
++<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4a4b324f2e356a82.js"></script><script src="./volume-pricing.js"></script><script src="./checkout-preview.500233737d13d0a5.js"></script><script src="./storefront.0ab1e9aecd1d3627.js"></script></body></html>
+diff --git a/storefront.cae33c8281f6a5fd.js b/storefront.0ab1e9aecd1d3627.js
+similarity index 98%
+rename from storefront.cae33c8281f6a5fd.js
+rename to storefront.0ab1e9aecd1d3627.js
+index c7649fc..99b3ec7 100644
+--- a/storefront.cae33c8281f6a5fd.js
++++ b/storefront.0ab1e9aecd1d3627.js
+@@ -114,0 +115,2 @@ function syncShopRoute() {
++  const photo = document.querySelector('dialog.pf-zoom[open]')
++  if (photo) photo.close()
+@@ -116,0 +119 @@ function syncShopRoute() {
++  if (photo) main.focus({preventScroll:true})
+@@ -210,2 +213,12 @@ function collectionBadge(product) {
+-function shelfProductLink(product, offer) {
+-  return slug('produto',product)+(offer?.sku?'?'+new URLSearchParams({sku:offer.sku}):'');
++function shelfBadges(product, offer) {
++  const discount = offer && offerTerms(product,offer).discount;
++  const collection = collectionBadge(product);
++  if (!discount && !collection) return '';
++  const sale = discount ? '<span class="retail-discount" aria-label="'+discount+' por cento de desconto">'+discount+'% OFF</span>' : '';
++  return '<div class="card-badges">'+sale+collection+'</div>';
++}
++function shelfProductLink(product, offer, composition='original') {
++  const params = new URLSearchParams();
++  if (offer?.sku) params.set('sku',offer.sku);
++  if (kitPdpProfile(product) || isComponentKit(product)) params.set('composicao',composition);
++  return slug('produto',product)+(params.size?'?'+params:'');
+@@ -220 +233 @@ function card(p,sku) {
+-  const terms=offer?offerTerms(p,offer):null, img=retailImage(p,offer), desc=retailDescription(p);
++  const img=retailImage(p,offer), desc=retailDescription(p);
+@@ -223 +236 @@ function card(p,sku) {
+-    '<div class="card-badges">'+collectionBadge(p)+(terms?.discount?'<span class="retail-discount" aria-label="'+terms.discount+' por cento de desconto">'+terms.discount+'% OFF</span>':'')+'</div></div>'+
++    shelfBadges(p,offer)+'</div>'+
+diff --git a/storefront.js b/storefront.js
+index c7649fc..99b3ec7 100644
+--- a/storefront.js
++++ b/storefront.js
+@@ -114,0 +115,2 @@ function syncShopRoute() {
++  const photo = document.querySelector('dialog.pf-zoom[open]')
++  if (photo) photo.close()
+@@ -116,0 +119 @@ function syncShopRoute() {
++  if (photo) main.focus({preventScroll:true})
+@@ -210,2 +213,12 @@ function collectionBadge(product) {
+-function shelfProductLink(product, offer) {
+-  return slug('produto',product)+(offer?.sku?'?'+new URLSearchParams({sku:offer.sku}):'');
++function shelfBadges(product, offer) {
++  const discount = offer && offerTerms(product,offer).discount;
++  const collection = collectionBadge(product);
++  if (!discount && !collection) return '';
++  const sale = discount ? '<span class="retail-discount" aria-label="'+discount+' por cento de desconto">'+discount+'% OFF</span>' : '';
++  return '<div class="card-badges">'+sale+collection+'</div>';
++}
++function shelfProductLink(product, offer, composition='original') {
++  const params = new URLSearchParams();
++  if (offer?.sku) params.set('sku',offer.sku);
++  if (kitPdpProfile(product) || isComponentKit(product)) params.set('composicao',composition);
++  return slug('produto',product)+(params.size?'?'+params:'');
+@@ -220 +233 @@ function card(p,sku) {
+-  const terms=offer?offerTerms(p,offer):null, img=retailImage(p,offer), desc=retailDescription(p);
++  const img=retailImage(p,offer), desc=retailDescription(p);
+@@ -223 +236 @@ function card(p,sku) {
+-    '<div class="card-badges">'+collectionBadge(p)+(terms?.discount?'<span class="retail-discount" aria-label="'+terms.discount+' por cento de desconto">'+terms.discount+'% OFF</span>':'')+'</div></div>'+
++    shelfBadges(p,offer)+'</div>'+
