@@ -57,13 +57,52 @@ index 3b4e927..06b06a4 100644
 +    event.preventDefault();
 +    form.querySelector('[role=status]').textContent='O cadastro ainda está indisponível nesta prévia. Seu e-mail não foi enviado.';
 +    return;
-diff --git a/edition.5698fd311614845b.css b/edition.c8b5703f9e13acf1.css
-similarity index 95%
+diff --git a/departments.d44cd9c45939ad7f.js b/departments.1de9a93fff27a059.js
+similarity index 92%
+rename from departments.d44cd9c45939ad7f.js
+rename to departments.1de9a93fff27a059.js
+index 0ae1444..b1e84b0 100644
+--- a/departments.d44cd9c45939ad7f.js
++++ b/departments.1de9a93fff27a059.js
+@@ -79,0 +80 @@ function inPriceRange(price,range) {
++function listingOfferPrice(p,offer) { const terms=offerTerms(p,offer); return terms.pix??terms.price; }
+@@ -82 +83 @@ function listingOffers(p,params) {
+-  return range ? options.filter(offer=>inPriceRange(offer.price,range)) : options;
++  return range ? options.filter(offer=>inPriceRange(listingOfferPrice(p,offer),range)) : options;
+@@ -86 +87 @@ function productPrice(p,params) {
+-  return os.length?Math.min(...os.map(o=>o.price)):numeric(p.price);
++  return os.length?Math.min(...os.map(o=>listingOfferPrice(p,o))):NaN;
+@@ -99 +100 @@ function catalogData(pool,params,branch) {
+-    const values=options.length?options.map(o=>o.price):[numeric(product.price)];
++    const values=options.map(o=>listingOfferPrice(product,o));
+@@ -172 +173 @@ function renderListing(type,obj,params,menu,branch){
+-  main.innerHTML='<div class="frame catalog-room">'+crumb([...ancestry,esc(title)])+catalogIntro(menu,obj,title)+(children.length?'<nav class="dept-children" aria-label="Categorias de '+esc(title)+'">'+children.map(c=>c.path?branchLink(c):'<a href="'+esc(slug('categoria',c))+'">'+esc(c.name)+'<small>'+catalogGroup(key(c.url)).length+'</small></a>').join('')+'</nav>':'')+'<div class="listing-tools"><strong aria-live="polite">'+countN(found.length)+'</strong><button data-mobile-filters type="button">Filtros'+(tags.length?' ('+tags.length+')':'')+'</button><label>Ordenar <select data-order>'+[['','Ordem da loja'],['low','Menor preço'],['high','Maior preço'],['az','Nome de A a Z']].map(([v,t])=>'<option value="'+v+'" '+(v===order?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div><div class="catalog-columns"><aside class="catalog-facets" aria-label="Filtros de produtos"><div class="facet-title"><h2>Filtros</h2><button data-filter-close aria-label="Fechar filtros">×</button></div><div data-filter-groups>'+filterGroups(facets,params,branch)+'</div><details data-group="price" class="facet-group price-facet" '+(bounds?'open':'hidden')+'><summary>Faixa de preço</summary><div data-price-facet></div></details><button class="facet-apply" type="button">Ver '+countN(found.length)+'</button></aside><section class="catalog-list" aria-label="Produtos">'+(tags.length?'<div class="active-facets">'+tags.join('')+'<a href="'+clear+'">Limpar filtros</a></div>':'')+(found.length?'<div class="grid">'+found.slice((page-1)*pageSize,page*pageSize).map(p=>{const os=listingOffers(p,params);const lowest=os.reduce((a,b)=>a.price<=b.price?a:b,os[0]);return card(p,lowest?.sku);}).join('')+'</div>':'<div class="catalog-empty"><h2>Nenhum produto nesta seleção</h2>'+(tags.length?'<a class="line-btn" href="'+clear+'">Limpar filtros e ver produtos</a>':'<a class="line-btn" href="#/catalogo">Ver catálogo</a>')+'</div>')+(nPages>1?'<nav class="paginator" aria-label="Paginação">'+(page>1?'<button class="line-btn" data-page="'+(page-1)+'">Anterior</button>':'')+'<span>Página '+page+' de '+nPages+'</span>'+(page<nPages?'<button class="line-btn" data-page="'+(page+1)+'">Próxima</button>':'')+'</nav>':'')+'</section></div></div>';
++  main.innerHTML='<div class="frame catalog-room">'+crumb([...ancestry,esc(title)])+catalogIntro(menu,obj,title)+(children.length?'<nav class="dept-children" aria-label="Categorias de '+esc(title)+'">'+children.map(c=>c.path?branchLink(c):'<a href="'+esc(slug('categoria',c))+'">'+esc(c.name)+'<small>'+catalogGroup(key(c.url)).length+'</small></a>').join('')+'</nav>':'')+'<div class="listing-tools"><strong aria-live="polite">'+countN(found.length)+'</strong><button data-mobile-filters type="button">Filtros'+(tags.length?' ('+tags.length+')':'')+'</button><label>Ordenar <select data-order>'+[['','Ordem da loja'],['low','Menor preço'],['high','Maior preço'],['az','Nome de A a Z']].map(([v,t])=>'<option value="'+v+'" '+(v===order?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div><div class="catalog-columns"><aside class="catalog-facets" aria-label="Filtros de produtos"><div class="facet-title"><h2>Filtros</h2><button data-filter-close aria-label="Fechar filtros">×</button></div><div data-filter-groups>'+filterGroups(facets,params,branch)+'</div><details data-group="price" class="facet-group price-facet" '+(bounds?'open':'hidden')+'><summary>Faixa de preço</summary><p class="muted">Filtro considera apenas produtos com preço disponível nesta prévia.</p><div data-price-facet></div></details><button class="facet-apply" type="button">Ver '+countN(found.length)+'</button></aside><section class="catalog-list" aria-label="Produtos">'+(tags.length?'<div class="active-facets">'+tags.join('')+'<a href="'+clear+'">Limpar filtros</a></div>':'')+(found.length?'<div class="grid">'+found.slice((page-1)*pageSize,page*pageSize).map(p=>{const os=listingOffers(p,params);const lowest=os.reduce((a,b)=>listingOfferPrice(p,a)<=listingOfferPrice(p,b)?a:b,os[0]);return card(p,lowest?.sku);}).join('')+'</div>':'<div class="catalog-empty"><h2>Nenhum produto nesta seleção</h2>'+(tags.length?'<a class="line-btn" href="'+clear+'">Limpar filtros e ver produtos</a>':'<a class="line-btn" href="#/catalogo">Ver catálogo</a>')+'</div>')+(nPages>1?'<nav class="paginator" aria-label="Paginação">'+(page>1?'<button class="line-btn" data-page="'+(page-1)+'">Anterior</button>':'')+'<span>Página '+page+' de '+nPages+'</span>'+(page<nPages?'<button class="line-btn" data-page="'+(page+1)+'">Próxima</button>':'')+'</nav>':'')+'</section></div></div>';
+diff --git a/departments.js b/departments.js
+index 0ae1444..b1e84b0 100644
+--- a/departments.js
++++ b/departments.js
+@@ -79,0 +80 @@ function inPriceRange(price,range) {
++function listingOfferPrice(p,offer) { const terms=offerTerms(p,offer); return terms.pix??terms.price; }
+@@ -82 +83 @@ function listingOffers(p,params) {
+-  return range ? options.filter(offer=>inPriceRange(offer.price,range)) : options;
++  return range ? options.filter(offer=>inPriceRange(listingOfferPrice(p,offer),range)) : options;
+@@ -86 +87 @@ function productPrice(p,params) {
+-  return os.length?Math.min(...os.map(o=>o.price)):numeric(p.price);
++  return os.length?Math.min(...os.map(o=>listingOfferPrice(p,o))):NaN;
+@@ -99 +100 @@ function catalogData(pool,params,branch) {
+-    const values=options.length?options.map(o=>o.price):[numeric(product.price)];
++    const values=options.map(o=>listingOfferPrice(product,o));
+@@ -172 +173 @@ function renderListing(type,obj,params,menu,branch){
+-  main.innerHTML='<div class="frame catalog-room">'+crumb([...ancestry,esc(title)])+catalogIntro(menu,obj,title)+(children.length?'<nav class="dept-children" aria-label="Categorias de '+esc(title)+'">'+children.map(c=>c.path?branchLink(c):'<a href="'+esc(slug('categoria',c))+'">'+esc(c.name)+'<small>'+catalogGroup(key(c.url)).length+'</small></a>').join('')+'</nav>':'')+'<div class="listing-tools"><strong aria-live="polite">'+countN(found.length)+'</strong><button data-mobile-filters type="button">Filtros'+(tags.length?' ('+tags.length+')':'')+'</button><label>Ordenar <select data-order>'+[['','Ordem da loja'],['low','Menor preço'],['high','Maior preço'],['az','Nome de A a Z']].map(([v,t])=>'<option value="'+v+'" '+(v===order?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div><div class="catalog-columns"><aside class="catalog-facets" aria-label="Filtros de produtos"><div class="facet-title"><h2>Filtros</h2><button data-filter-close aria-label="Fechar filtros">×</button></div><div data-filter-groups>'+filterGroups(facets,params,branch)+'</div><details data-group="price" class="facet-group price-facet" '+(bounds?'open':'hidden')+'><summary>Faixa de preço</summary><div data-price-facet></div></details><button class="facet-apply" type="button">Ver '+countN(found.length)+'</button></aside><section class="catalog-list" aria-label="Produtos">'+(tags.length?'<div class="active-facets">'+tags.join('')+'<a href="'+clear+'">Limpar filtros</a></div>':'')+(found.length?'<div class="grid">'+found.slice((page-1)*pageSize,page*pageSize).map(p=>{const os=listingOffers(p,params);const lowest=os.reduce((a,b)=>a.price<=b.price?a:b,os[0]);return card(p,lowest?.sku);}).join('')+'</div>':'<div class="catalog-empty"><h2>Nenhum produto nesta seleção</h2>'+(tags.length?'<a class="line-btn" href="'+clear+'">Limpar filtros e ver produtos</a>':'<a class="line-btn" href="#/catalogo">Ver catálogo</a>')+'</div>')+(nPages>1?'<nav class="paginator" aria-label="Paginação">'+(page>1?'<button class="line-btn" data-page="'+(page-1)+'">Anterior</button>':'')+'<span>Página '+page+' de '+nPages+'</span>'+(page<nPages?'<button class="line-btn" data-page="'+(page+1)+'">Próxima</button>':'')+'</nav>':'')+'</section></div></div>';
++  main.innerHTML='<div class="frame catalog-room">'+crumb([...ancestry,esc(title)])+catalogIntro(menu,obj,title)+(children.length?'<nav class="dept-children" aria-label="Categorias de '+esc(title)+'">'+children.map(c=>c.path?branchLink(c):'<a href="'+esc(slug('categoria',c))+'">'+esc(c.name)+'<small>'+catalogGroup(key(c.url)).length+'</small></a>').join('')+'</nav>':'')+'<div class="listing-tools"><strong aria-live="polite">'+countN(found.length)+'</strong><button data-mobile-filters type="button">Filtros'+(tags.length?' ('+tags.length+')':'')+'</button><label>Ordenar <select data-order>'+[['','Ordem da loja'],['low','Menor preço'],['high','Maior preço'],['az','Nome de A a Z']].map(([v,t])=>'<option value="'+v+'" '+(v===order?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div><div class="catalog-columns"><aside class="catalog-facets" aria-label="Filtros de produtos"><div class="facet-title"><h2>Filtros</h2><button data-filter-close aria-label="Fechar filtros">×</button></div><div data-filter-groups>'+filterGroups(facets,params,branch)+'</div><details data-group="price" class="facet-group price-facet" '+(bounds?'open':'hidden')+'><summary>Faixa de preço</summary><p class="muted">Filtro considera apenas produtos com preço disponível nesta prévia.</p><div data-price-facet></div></details><button class="facet-apply" type="button">Ver '+countN(found.length)+'</button></aside><section class="catalog-list" aria-label="Produtos">'+(tags.length?'<div class="active-facets">'+tags.join('')+'<a href="'+clear+'">Limpar filtros</a></div>':'')+(found.length?'<div class="grid">'+found.slice((page-1)*pageSize,page*pageSize).map(p=>{const os=listingOffers(p,params);const lowest=os.reduce((a,b)=>listingOfferPrice(p,a)<=listingOfferPrice(p,b)?a:b,os[0]);return card(p,lowest?.sku);}).join('')+'</div>':'<div class="catalog-empty"><h2>Nenhum produto nesta seleção</h2>'+(tags.length?'<a class="line-btn" href="'+clear+'">Limpar filtros e ver produtos</a>':'<a class="line-btn" href="#/catalogo">Ver catálogo</a>')+'</div>')+(nPages>1?'<nav class="paginator" aria-label="Paginação">'+(page>1?'<button class="line-btn" data-page="'+(page-1)+'">Anterior</button>':'')+'<span>Página '+page+' de '+nPages+'</span>'+(page<nPages?'<button class="line-btn" data-page="'+(page+1)+'">Próxima</button>':'')+'</nav>':'')+'</section></div></div>';
+diff --git a/edition.5698fd311614845b.css b/edition.233a5556ba214459.css
+similarity index 92%
 rename from edition.5698fd311614845b.css
-rename to edition.c8b5703f9e13acf1.css
-index 2e3ca37..2874fc7 100644
+rename to edition.233a5556ba214459.css
+index 2e3ca37..92d810e 100644
 --- a/edition.5698fd311614845b.css
-+++ b/edition.c8b5703f9e13acf1.css
++++ b/edition.233a5556ba214459.css
 @@ -306 +306,5 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
 -.card-badges{position:absolute;z-index:1;inset:10px auto auto 10px;max-width:calc(100% - 20px);display:flex;align-items:start;flex-wrap:wrap;gap:4px;pointer-events:none}
 +#panel{max-height:calc(100vh - var(--panel-top,160px));max-height:calc(100dvh - var(--panel-top,160px));scroll-padding-block:6px}
@@ -77,7 +116,7 @@ index 2e3ca37..2874fc7 100644
 -.collection-kit .kit-product .product-collection-badge{position:absolute;top:6px;left:6px}
 +.card-badges .retail-discount{position:static;grid-area:1/1;justify-self:start;white-space:nowrap}
 +.kit-card-media{position:relative}
-@@ -312 +315,15 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
+@@ -312 +315,31 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
 -@media(max-width:600px){.card-badges{inset:6px auto auto 5px;max-width:calc(100% - 10px)}.product-collection-badge{font-size:.66rem;padding:4px 6px}}
 +@media(max-width:600px){.card-badges{inset:6px 5px auto}.product-collection-badge{font-size:.66rem;padding:4px 6px}}
 +
@@ -94,8 +133,24 @@ index 2e3ca37..2874fc7 100644
 +  .ha-news-dialog [data-news-close] { width: 44px; height: 44px; }
 +  .sample-slots label select { min-height: 44px; font-size: 16px; }
 +}
++
++/* Keep department labels intact and visible on laptop screens. */
++@media (min-width: 751px) and (max-width: 1199px) {
++  #nav {display:grid;grid-template-columns:repeat(4,max-content);justify-content:space-between;align-items:center;height:auto;min-height:46px;gap:0 8px;padding-block:3px;overflow:visible}
++  #nav .nav-pair {min-width:max-content;height:36px}
++  #nav .nav-destination, #nav .menu-label, #nav .menu-label > span {white-space:nowrap}
++  #nav .nav-expand {width:18px}
++  #nav .nav-trigger[data-menu=all] {min-height:36px}
++}
++@media (min-width: 1050px) and (max-width: 1199px) {
++  #nav {display:flex;flex-wrap:nowrap;justify-content:space-between;gap:0;min-height:46px}
++  #nav .nav-trigger {font-size:12px}
++  #nav .menu-icon {width:15px;height:15px}
++  #nav .menu-label {gap:3px}
++  #nav .nav-expand {width:16px}
++}
 diff --git a/edition.css b/edition.css
-index 2e3ca37..2874fc7 100644
+index 2e3ca37..92d810e 100644
 --- a/edition.css
 +++ b/edition.css
 @@ -306 +306,5 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
@@ -111,7 +166,7 @@ index 2e3ca37..2874fc7 100644
 -.collection-kit .kit-product .product-collection-badge{position:absolute;top:6px;left:6px}
 +.card-badges .retail-discount{position:static;grid-area:1/1;justify-self:start;white-space:nowrap}
 +.kit-card-media{position:relative}
-@@ -312 +315,15 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
+@@ -312 +315,31 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
 -@media(max-width:600px){.card-badges{inset:6px auto auto 5px;max-width:calc(100% - 10px)}.product-collection-badge{font-size:.66rem;padding:4px 6px}}
 +@media(max-width:600px){.card-badges{inset:6px 5px auto}.product-collection-badge{font-size:.66rem;padding:4px 6px}}
 +
@@ -127,6 +182,22 @@ index 2e3ca37..2874fc7 100644
 +  .ha-news-dialog h2 { padding-inline-end: 32px; }
 +  .ha-news-dialog [data-news-close] { width: 44px; height: 44px; }
 +  .sample-slots label select { min-height: 44px; font-size: 16px; }
++}
++
++/* Keep department labels intact and visible on laptop screens. */
++@media (min-width: 751px) and (max-width: 1199px) {
++  #nav {display:grid;grid-template-columns:repeat(4,max-content);justify-content:space-between;align-items:center;height:auto;min-height:46px;gap:0 8px;padding-block:3px;overflow:visible}
++  #nav .nav-pair {min-width:max-content;height:36px}
++  #nav .nav-destination, #nav .menu-label, #nav .menu-label > span {white-space:nowrap}
++  #nav .nav-expand {width:18px}
++  #nav .nav-trigger[data-menu=all] {min-height:36px}
++}
++@media (min-width: 1050px) and (max-width: 1199px) {
++  #nav {display:flex;flex-wrap:nowrap;justify-content:space-between;gap:0;min-height:46px}
++  #nav .nav-trigger {font-size:12px}
++  #nav .menu-icon {width:15px;height:15px}
++  #nav .menu-label {gap:3px}
++  #nav .nav-expand {width:16px}
 +}
 diff --git a/home.6ed732c3aa80a886.js b/home.14cd24bb13d555ba.js
 similarity index 75%
@@ -226,17 +297,17 @@ index f45a40c..8e46e99 100644
 +  const guides=articles.length?'<section class="guide-section frame"><div class="guide-image">'+homeImg('hero','Frascos de perfume sobre uma bancada iluminada')+'</div><div class="guide-links"><a class="blog-link" href="'+slug('pagina',blog)+'">Blog da Harmonia '+icon('chev')+'</a><h2>Guias de <em>preparo.</em></h2>'+articles.slice(0,3).map(article=>'<a href="'+esc(slug('pagina',article))+'"><strong>'+esc(article.name)+'</strong>'+icon('chev')+'</a>').join('')+'</div></section>':'';
 +  return guides+
 diff --git a/index.html b/index.html
-index eb13994..2d0e4c4 100644
+index eb13994..010e71c 100644
 --- a/index.html
 +++ b/index.html
 @@ -8 +8 @@
 -<link rel="stylesheet" href="./storefront.50fff118e66f7131.css"><link rel="stylesheet" href="./atelier.css"><link rel="stylesheet" href="./collection.css"><link rel="stylesheet" href="./catalog-room.d845a5dddc15b151.css"><link rel="stylesheet" href="./story.css"><link rel="stylesheet" href="./edition.5698fd311614845b.css">
-+<link rel="stylesheet" href="./storefront.50fff118e66f7131.css"><link rel="stylesheet" href="./atelier.css"><link rel="stylesheet" href="./collection.css"><link rel="stylesheet" href="./catalog-room.d845a5dddc15b151.css"><link rel="stylesheet" href="./story.css"><link rel="stylesheet" href="./edition.c8b5703f9e13acf1.css">
++<link rel="stylesheet" href="./storefront.50fff118e66f7131.css"><link rel="stylesheet" href="./atelier.css"><link rel="stylesheet" href="./collection.css"><link rel="stylesheet" href="./catalog-room.d845a5dddc15b151.css"><link rel="stylesheet" href="./story.css"><link rel="stylesheet" href="./edition.233a5556ba214459.css">
 @@ -16,2 +16,2 @@
 -<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.d3d704e43446c52b.js"></script><script src="./home.6ed732c3aa80a886.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.d44cd9c45939ad7f.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.83f753f91d1713bd.js"></script>
 -<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4a4b324f2e356a82.js"></script><script src="./volume-pricing.js"></script><script src="./checkout-preview.500233737d13d0a5.js"></script><script src="./storefront.cae33c8281f6a5fd.js"></script></body></html>
-+<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.a32f9e6825617a0d.js"></script><script src="./home.14cd24bb13d555ba.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.d44cd9c45939ad7f.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.3dca8adee15e5a8c.js"></script>
-+<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4a4b324f2e356a82.js"></script><script src="./volume-pricing.js"></script><script src="./checkout-preview.500233737d13d0a5.js"></script><script src="./storefront.0ab1e9aecd1d3627.js"></script></body></html>
++<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.a32f9e6825617a0d.js"></script><script src="./home.14cd24bb13d555ba.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.1de9a93fff27a059.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.3dca8adee15e5a8c.js"></script>
++<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4a4b324f2e356a82.js"></script><script src="./volume-pricing.js"></script><script src="./checkout-preview.500233737d13d0a5.js"></script><script src="./storefront.36d5d32b8a5cea05.js"></script></body></html>
 diff --git a/navigation.d3d704e43446c52b.js b/navigation.a32f9e6825617a0d.js
 similarity index 90%
 rename from navigation.d3d704e43446c52b.js
@@ -333,30 +404,40 @@ index c41ea0f..f2c67cd 100644
 -      if (event.pointerType==='mouse' && navMode==='hover') hideMenuTimer=setTimeout(()=>toggleMenu(false),200);
 +      if (event.pointerType==='mouse' && navMode==='hover') hideMenuTimer=setTimeout(()=>{if(!panel.contains(document.activeElement))toggleMenu(false);},200);
 diff --git a/quem-somos/index.html b/quem-somos/index.html
-index 8c28fe5..fba3fe9 100644
+index 8c28fe5..2d565f5 100644
 --- a/quem-somos/index.html
 +++ b/quem-somos/index.html
 @@ -8 +8 @@
 -<link rel="stylesheet" href="./storefront.50fff118e66f7131.css"><link rel="stylesheet" href="./atelier.css"><link rel="stylesheet" href="./collection.css"><link rel="stylesheet" href="./catalog-room.d845a5dddc15b151.css"><link rel="stylesheet" href="./story.css"><link rel="stylesheet" href="./edition.5698fd311614845b.css">
-+<link rel="stylesheet" href="./storefront.50fff118e66f7131.css"><link rel="stylesheet" href="./atelier.css"><link rel="stylesheet" href="./collection.css"><link rel="stylesheet" href="./catalog-room.d845a5dddc15b151.css"><link rel="stylesheet" href="./story.css"><link rel="stylesheet" href="./edition.c8b5703f9e13acf1.css">
++<link rel="stylesheet" href="./storefront.50fff118e66f7131.css"><link rel="stylesheet" href="./atelier.css"><link rel="stylesheet" href="./collection.css"><link rel="stylesheet" href="./catalog-room.d845a5dddc15b151.css"><link rel="stylesheet" href="./story.css"><link rel="stylesheet" href="./edition.233a5556ba214459.css">
 @@ -16,2 +16,2 @@
 -<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.d3d704e43446c52b.js"></script><script src="./home.6ed732c3aa80a886.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.d44cd9c45939ad7f.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.83f753f91d1713bd.js"></script>
 -<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4a4b324f2e356a82.js"></script><script src="./volume-pricing.js"></script><script src="./checkout-preview.500233737d13d0a5.js"></script><script src="./storefront.cae33c8281f6a5fd.js"></script></body></html>
-+<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.a32f9e6825617a0d.js"></script><script src="./home.14cd24bb13d555ba.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.d44cd9c45939ad7f.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.3dca8adee15e5a8c.js"></script>
-+<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4a4b324f2e356a82.js"></script><script src="./volume-pricing.js"></script><script src="./checkout-preview.500233737d13d0a5.js"></script><script src="./storefront.0ab1e9aecd1d3627.js"></script></body></html>
-diff --git a/storefront.cae33c8281f6a5fd.js b/storefront.0ab1e9aecd1d3627.js
-similarity index 98%
++<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.a32f9e6825617a0d.js"></script><script src="./home.14cd24bb13d555ba.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.1de9a93fff27a059.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.3dca8adee15e5a8c.js"></script>
++<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4a4b324f2e356a82.js"></script><script src="./volume-pricing.js"></script><script src="./checkout-preview.500233737d13d0a5.js"></script><script src="./storefront.36d5d32b8a5cea05.js"></script></body></html>
+diff --git a/storefront.cae33c8281f6a5fd.js b/storefront.36d5d32b8a5cea05.js
+similarity index 97%
 rename from storefront.cae33c8281f6a5fd.js
-rename to storefront.0ab1e9aecd1d3627.js
-index c7649fc..99b3ec7 100644
+rename to storefront.36d5d32b8a5cea05.js
+index c7649fc..45d5eb7 100644
 --- a/storefront.cae33c8281f6a5fd.js
-+++ b/storefront.0ab1e9aecd1d3627.js
++++ b/storefront.36d5d32b8a5cea05.js
 @@ -114,0 +115,2 @@ function syncShopRoute() {
 +  const photo = document.querySelector('dialog.pf-zoom[open]')
 +  if (photo) photo.close()
 @@ -116,0 +119 @@ function syncShopRoute() {
 +  if (photo) main.focus({preventScroll:true})
-@@ -210,2 +213,12 @@ function collectionBadge(product) {
+@@ -126 +129 @@ function showSuggestions(){const q=form.elements.q.value.trim();if(q.length<2){h
+-const options=[...categories.filter(c=>matches(c.name)).slice(0,2).map(c=>[slug('categoria',c),c.name,'Categoria']),...products.filter(p=>matches([p.name,p.sku].join(' '))).slice(0,4).map(p=>[slug('produto',p),p.name,money(p.price)])];options.push(['#/busca?'+new URLSearchParams({q}),'Ver todos os resultados','']);suggest.innerHTML=options.map(([href,label,meta])=>'<a href="'+esc(href)+'"><span>'+esc(label)+'</span><small>'+esc(meta)+'</small></a>').join('');suggest.hidden=false;form.elements.q.setAttribute('aria-expanded','true')}
++const options=[...categories.filter(c=>matches(c.name)).slice(0,2).map(c=>[slug('categoria',c),c.name,'Categoria']),...products.filter(p=>matches([p.name,p.sku].join(' '))).slice(0,4).map(p=>[slug('produto',p),p.name,displayPrice(p)])];options.push(['#/busca?'+new URLSearchParams({q}),'Ver todos os resultados','']);suggest.innerHTML=options.map(([href,label,meta])=>'<a href="'+esc(href)+'"><span>'+esc(label)+'</span><small>'+esc(meta)+'</small></a>').join('');suggest.hidden=false;form.elements.q.setAttribute('aria-expanded','true')}
+@@ -144 +147 @@ function offers(p){return (p.offers||[]).filter(o=>o.label&&Number(o.price)>0&&o
+-function displayPrice(p){const os=offers(p);if(os.length)return (new Set(os.map(o=>o.price)).size>1?'A partir de ':'')+currency(Math.min(...os.map(o=>o.price)));return p.price?'A partir de '+money(p.price):''}
++function displayPrice(p){const os=availableOffers(p);if(os.length){const values=os.map(o=>{const t=offerTerms(p,o);return t.pix??t.price});return (new Set(values).size>1?'A partir de ':'')+currency(Math.min(...values))}return 'Consulte o preço'}
+@@ -163,2 +166 @@ function shelfPrice(product,offer) {
+-    const value=numeric(product.price);
+-    return '<div class="retail-price">'+(Number.isFinite(value)&&value>0?'<small>A partir de</small><strong>'+currency(value)+'</strong>':'<strong>Consulte o preço</strong>')+'</div>';
++    return '<div class="retail-price"><strong>Consulte o preço</strong></div>';
+@@ -210,2 +212,12 @@ function collectionBadge(product) {
 -function shelfProductLink(product, offer) {
 -  return slug('produto',product)+(offer?.sku?'?'+new URLSearchParams({sku:offer.sku}):'');
 +function shelfBadges(product, offer) {
@@ -371,14 +452,14 @@ index c7649fc..99b3ec7 100644
 +  if (offer?.sku) params.set('sku',offer.sku);
 +  if (kitPdpProfile(product) || isComponentKit(product)) params.set('composicao',composition);
 +  return slug('produto',product)+(params.size?'?'+params:'');
-@@ -220 +233 @@ function card(p,sku) {
+@@ -220 +232 @@ function card(p,sku) {
 -  const terms=offer?offerTerms(p,offer):null, img=retailImage(p,offer), desc=retailDescription(p);
 +  const img=retailImage(p,offer), desc=retailDescription(p);
-@@ -223 +236 @@ function card(p,sku) {
+@@ -223 +235 @@ function card(p,sku) {
 -    '<div class="card-badges">'+collectionBadge(p)+(terms?.discount?'<span class="retail-discount" aria-label="'+terms.discount+' por cento de desconto">'+terms.discount+'% OFF</span>':'')+'</div></div>'+
 +    shelfBadges(p,offer)+'</div>'+
 diff --git a/storefront.js b/storefront.js
-index c7649fc..99b3ec7 100644
+index c7649fc..45d5eb7 100644
 --- a/storefront.js
 +++ b/storefront.js
 @@ -114,0 +115,2 @@ function syncShopRoute() {
@@ -386,7 +467,17 @@ index c7649fc..99b3ec7 100644
 +  if (photo) photo.close()
 @@ -116,0 +119 @@ function syncShopRoute() {
 +  if (photo) main.focus({preventScroll:true})
-@@ -210,2 +213,12 @@ function collectionBadge(product) {
+@@ -126 +129 @@ function showSuggestions(){const q=form.elements.q.value.trim();if(q.length<2){h
+-const options=[...categories.filter(c=>matches(c.name)).slice(0,2).map(c=>[slug('categoria',c),c.name,'Categoria']),...products.filter(p=>matches([p.name,p.sku].join(' '))).slice(0,4).map(p=>[slug('produto',p),p.name,money(p.price)])];options.push(['#/busca?'+new URLSearchParams({q}),'Ver todos os resultados','']);suggest.innerHTML=options.map(([href,label,meta])=>'<a href="'+esc(href)+'"><span>'+esc(label)+'</span><small>'+esc(meta)+'</small></a>').join('');suggest.hidden=false;form.elements.q.setAttribute('aria-expanded','true')}
++const options=[...categories.filter(c=>matches(c.name)).slice(0,2).map(c=>[slug('categoria',c),c.name,'Categoria']),...products.filter(p=>matches([p.name,p.sku].join(' '))).slice(0,4).map(p=>[slug('produto',p),p.name,displayPrice(p)])];options.push(['#/busca?'+new URLSearchParams({q}),'Ver todos os resultados','']);suggest.innerHTML=options.map(([href,label,meta])=>'<a href="'+esc(href)+'"><span>'+esc(label)+'</span><small>'+esc(meta)+'</small></a>').join('');suggest.hidden=false;form.elements.q.setAttribute('aria-expanded','true')}
+@@ -144 +147 @@ function offers(p){return (p.offers||[]).filter(o=>o.label&&Number(o.price)>0&&o
+-function displayPrice(p){const os=offers(p);if(os.length)return (new Set(os.map(o=>o.price)).size>1?'A partir de ':'')+currency(Math.min(...os.map(o=>o.price)));return p.price?'A partir de '+money(p.price):''}
++function displayPrice(p){const os=availableOffers(p);if(os.length){const values=os.map(o=>{const t=offerTerms(p,o);return t.pix??t.price});return (new Set(values).size>1?'A partir de ':'')+currency(Math.min(...values))}return 'Consulte o preço'}
+@@ -163,2 +166 @@ function shelfPrice(product,offer) {
+-    const value=numeric(product.price);
+-    return '<div class="retail-price">'+(Number.isFinite(value)&&value>0?'<small>A partir de</small><strong>'+currency(value)+'</strong>':'<strong>Consulte o preço</strong>')+'</div>';
++    return '<div class="retail-price"><strong>Consulte o preço</strong></div>';
+@@ -210,2 +212,12 @@ function collectionBadge(product) {
 -function shelfProductLink(product, offer) {
 -  return slug('produto',product)+(offer?.sku?'?'+new URLSearchParams({sku:offer.sku}):'');
 +function shelfBadges(product, offer) {
@@ -401,9 +492,9 @@ index c7649fc..99b3ec7 100644
 +  if (offer?.sku) params.set('sku',offer.sku);
 +  if (kitPdpProfile(product) || isComponentKit(product)) params.set('composicao',composition);
 +  return slug('produto',product)+(params.size?'?'+params:'');
-@@ -220 +233 @@ function card(p,sku) {
+@@ -220 +232 @@ function card(p,sku) {
 -  const terms=offer?offerTerms(p,offer):null, img=retailImage(p,offer), desc=retailDescription(p);
 +  const img=retailImage(p,offer), desc=retailDescription(p);
-@@ -223 +236 @@ function card(p,sku) {
+@@ -223 +235 @@ function card(p,sku) {
 -    '<div class="card-badges">'+collectionBadge(p)+(terms?.discount?'<span class="retail-discount" aria-label="'+terms.discount+' por cento de desconto">'+terms.discount+'% OFF</span>':'')+'</div></div>'+
 +    shelfBadges(p,offer)+'</div>'+
