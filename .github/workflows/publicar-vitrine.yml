@@ -2,7 +2,7 @@ name: Publicar vitrine Harmonia
 on:
   push:
     branches: [main]
-    paths: [vitrine.zip, ajustes-vitrine.patch, .github/workflows/publicar-vitrine.yml]
+    paths: [vitrine.zip, ajustes-vitrine.patch, revisao-home.patch, .github/workflows/publicar-vitrine.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +23,25 @@ jobs:
           # A atualização se aplica apenas à compilação que lhe deu origem.
           if [ "$(git hash-object vitrine.zip)" = "db9abdda809c0283cf94dc95678c2e3bce24a786" ]; then
             git apply --unidiff-zero --directory=_site ajustes-vitrine.patch
+          git apply --unidiff-zero --directory=_site revisao-home.patch
+          python3 - <<'PYTHON'
+          from hashlib import sha256
+          from pathlib import Path
+          site = Path('_site')
+          for name in ('home.js', 'storefront.js', 'navigation.js', 'customer-care.js', 'edition.css'):
+              source = site / name
+              previous, = site.glob(f'{source.stem}.*{source.suffix}')
+              data = source.read_bytes()
+              target = site / f'{source.stem}.{sha256(data).hexdigest()[:16]}{source.suffix}'
+              if previous == target:
+                  continue
+              target.write_bytes(data)
+              for path in site.rglob('index.html'):
+                  html = path.read_text()
+                  assert previous.name in html, path
+                  path.write_text(html.replace(previous.name, target.name))
+              previous.unlink()
+          PYTHON
           fi
           test -s _site/index.html
           test -s _site/quem-somos/index.html
