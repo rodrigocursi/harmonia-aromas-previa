@@ -1,0 +1,133 @@
+diff --git a/customer-care.js b/customer-care.js
+index f1b89aa..90b5114 100644
+--- a/customer-care.js
++++ b/customer-care.js
+@@ -20 +20 @@ function newsletterForm(locationId){
+-  return '<form class="ha-news-form" data-news-form aria-describedby="news-status-'+locationId+'"><label>Seu e-mail<input name="email" type="email" required autocomplete="email" placeholder="voce@exemplo.com"></label><label class="news-consent"><input type="checkbox" required> Aceito receber novidades da Harmonia.</label>'+(privacy?go('pagina',privacy,'underlink'):'')+'<button type="submit" class="solid">Quero receber novidades</button><small id="news-status-'+locationId+'" role="status">O cadastro estará disponível na loja oficial.</small></form>';
++  return '<form class="ha-news-form" data-news-form aria-describedby="news-status-'+locationId+'"><label>Seu e-mail<input name="email" type="email" required autocomplete="email" placeholder="voce@exemplo.com"></label><label class="news-consent"><input type="checkbox" required><span>Quero receber novidades da Harmonia'+(privacy?' e li a '+go('pagina',privacy,'underlink','Política de Privacidade'):'')+'.</span></label><button type="submit" class="solid">Quero receber novidades</button><small id="news-status-'+locationId+'" role="status">O cadastro estará disponível na loja oficial.</small></form>';
+@@ -27 +27,11 @@ function setupCustomerCare(){
+-  document.querySelector('footer .footer-credits > div')?.insertAdjacentHTML('afterbegin',securityLink);
++  const contact=document.querySelector('.footer-contact');
++  const social=contact?.querySelector('.footer-social');
++  const instagram=social?.querySelector('a[href*="instagram.com"]');
++  if(instagram){
++    instagram.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.7" r=".8" fill="currentColor"/></svg>');
++    social.replaceChildren(instagram);
++  }
++  const methods=contact?.lastElementChild;
++  if(methods?.tagName==='SPAN')methods.outerHTML='<div class="payment-marks"><span class="payment-card" style="background-position:-0px 0" role="img" aria-label="Visa"></span><span class="payment-card" style="background-position:-50px 0" role="img" aria-label="Mastercard"></span><span class="payment-card" style="background-position:-200px 0" role="img" aria-label="Elo"></span><span class="payment-card" style="background-position:-150px 0" role="img" aria-label="Diners Club"></span><span class="payment-card" style="background-position:-100px 0" role="img" aria-label="American Express"></span><img width="71" height="25" alt="Pix" src="https://cdn.awsli.com.br/production/static/img/formas-de-pagamento/pix-logo.png"><img width="90" height="25" alt="Boleto" src="https://cdn.awsli.com.br/production/static/img/formas-de-pagamento/boleto-logo.png"></div>';
++
++  document.querySelector('.footer-contact')?.insertAdjacentHTML('beforeend','<h3>Segurança</h3>'+securityLink.replace('<span>Segurança</span>','<span>VTEX PCI</span>'));
+diff --git a/edition.css b/edition.css
+index 56d9de5..9ecdc18 100644
+--- a/edition.css
++++ b/edition.css
+@@ -357,0 +358,19 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
++
++.shelf-track,.kit-track{align-items:stretch}
++.shelf-track .retail-card,.kit-track .retail-card{display:flex;flex-direction:column;align-self:stretch}
++.shelf-track .retail-info,.kit-track .retail-info{display:flex;flex-direction:column;flex:1}
++.shelf-track .retail-buy,.kit-track .retail-buy{margin-top:auto;padding-top:.5rem}
++.tools .header-account,.footer-social a,.payment-marks,.creation-actions{display:flex;align-items:center;gap:.5rem}
++.tools .header-account{font:inherit;font-size:12px;color:inherit;text-decoration:none;min-height:44px}
++.creation-actions,.payment-marks{flex-wrap:wrap}
++.creation-actions .light-action{font:inherit;font-weight:650;cursor:pointer}
++.project-band{scroll-margin-block-start:8rem}
++.footer-contact .verification-link{justify-self:start}
++.footer-contact .verification-link span{text-transform:none;letter-spacing:normal}
++.footer-social svg{width:22px;height:22px}
++.payment-marks img{height:22px;width:auto;background:white;border-radius:3px}
++.payment-card{display:inline-block;width:42px;height:22px;border-radius:3px;background-color:white;background-image:url('https://cdn.awsli.com.br/production/static/loja/estrutura/v1/img/bandeiras/icone-pagamento.png?v7');background-repeat:no-repeat}
++.news-consent span{line-height:1.5}
++.volume-row .underlink{display:inline-block;margin-top:4px;font-size:.82rem}
++.pack-saving{font-size:.9rem}
++@media(max-width:800px){.tools .header-account span{display:none}}
+diff --git a/home.js b/home.js
+index 3cd3531..97f9e96 100644
+--- a/home.js
++++ b/home.js
+@@ -28 +28 @@ function studioHero() {
+-    '<div class="flagship-inner"><div class="bottle-copy"><span class="cover-signature">Coleção Assinatura</span><h1>Seu aroma,<br><em>sua assinatura.</em></h1><p>Da escolha da essência ao acabamento do frasco.</p><a class="light-action" href="'+categoryLink('essencias')+'">Explorar essências</a></div><a class="flagship-product" href="'+href+'"><span>Frasco da coleção</span><strong>Moiselle</strong><small>100 ml · Rosca 15/400</small>'+(o?'<b>'+currency(o.price)+'</b>':'')+'<u>Ver frasco</u></a></div></section>';
++    '<div class="flagship-inner"><div class="bottle-copy"><span class="cover-signature">Coleção Assinatura</span><h1>Seu aroma,<br><em>sua assinatura.</em></h1><p>Da escolha da essência ao acabamento do frasco.</p><div class="creation-actions"><button type="button" class="light-action" data-start-project>Comece a criar</button><a class="light-action" href="#/atendimento">Para seu negócio</a></div></div><a class="flagship-product" href="'+href+'"><span>Frasco da coleção</span><strong>Moiselle</strong><small>100 ml · Rosca 15/400</small>'+(o?'<b>'+currency(o.price)+'</b>':'')+'<u>Ver frasco</u></a></div></section>';
+@@ -36 +36 @@ function projectShortcuts(){
+-  return '<nav class="project-band" aria-label="Compre por projeto"><div class="project-shortcuts frame"><h2>O que você quer <em>criar?</em></h2><div class="shortcut-list">'+shortcuts.map(menuLink).join('')+'</div></div></nav>';
++  return '<nav class="project-band" tabindex="-1" aria-label="Compre por projeto"><div class="project-shortcuts frame"><h2>O que você quer <em>criar?</em></h2><div class="shortcut-list">'+shortcuts.map(menuLink).join('')+'</div></div></nav>';
+@@ -39 +39 @@ function projectSection() {
+-  return '<section class="project-section frame"><div class="shop-heading"><h2>Escolha os materiais <em>do seu projeto.</em></h2><a class="underlink" href="#/departamentos">Todos os departamentos</a></div>'+
++  return '<section class="project-section frame"><div class="shop-heading"><h2>Escolha os materiais <em>do seu projeto.</em></h2><a class="underlink" href="'+brandCatalogLink()+'">Ver todos</a></div>'+
+@@ -51 +51 @@ function featuredShelf() {
+-  return '<section id="home-merch" class="ha-merch atelier-shelf frame"><div class="shop-heading"><h2>'+esc(current[0]==='Mais vendidos'?'Os mais vendidos':current[0])+'</h2><a class="underlink" href="'+(current[1]?categoryLink(current[1]):'#/catalogo')+'">'+(current[1]?'Ver toda a categoria':'Ver catálogo')+'</a></div>'+
++  return '<section id="home-merch" class="ha-merch atelier-shelf frame"><div class="shop-heading"><h2>'+esc(current[0]==='Mais vendidos'?'Os mais vendidos':current[0])+'</h2><a class="underlink" href="'+(current[1]?categoryLink(current[1]):brandCatalogLink())+'">'+(current[1]?'Ver toda a categoria':'Ver todos')+'</a></div>'+
+@@ -83 +83 @@ function kitSection() {
+-  return '<section class="kit-section" aria-labelledby="kit-title"><div class="frame"><div class="shop-heading"><h2 id="kit-title">Kits <em>prontos.</em></h2><div class="kit-actions"><a class="underlink" href="'+categoryLink('kits-promocionais')+'">Todos os kits</a><a class="underlink" href="#/monte-seu-kit">Monte seu kit</a><a class="underlink" href="#/kit-look">Compre o look</a><div class="kit-controls"><button type="button" data-kit-step="-1" aria-label="Kits anteriores" aria-controls="home-kit-track" disabled>'+icon('chev')+'</button><button type="button" data-kit-step="1" aria-label="Próximos kits" aria-controls="home-kit-track">'+icon('chev')+'</button></div></div></div><div class="kit-grid kit-track" id="home-kit-track" role="region" aria-label="Kits prontos" tabindex="0">'+items.map(([, , id])=>{const product=itemAt(id);return product?card(product):''}).join('')+'</div></div></section>';
++  return '<section class="kit-section" aria-labelledby="kit-title"><div class="frame"><div class="shop-heading"><h2 id="kit-title">Kits <em>prontos.</em></h2><div class="kit-actions"><a class="underlink" href="'+categoryLink('kits-promocionais')+'">Todos os kits</a><a class="underlink" href="#/monte-seu-kit">Monte seu kit</a><a class="underlink" href="#/kit-look">Monte seu kit por itens</a><div class="kit-controls"><button type="button" data-kit-step="-1" aria-label="Kits anteriores" aria-controls="home-kit-track" disabled>'+icon('chev')+'</button><button type="button" data-kit-step="1" aria-label="Próximos kits" aria-controls="home-kit-track">'+icon('chev')+'</button></div></div></div><div class="kit-grid kit-track" id="home-kit-track" role="region" aria-label="Kits prontos" tabindex="0">'+items.map(([, , id])=>{const product=itemAt(id);return product?card(product):''}).join('')+'</div></div></section>';
+@@ -123 +123 @@ function packComparison() {
+-    return '<div class="volume-row" data-retail-id="'+esc(key(product.url))+'"><span><strong>'+esc(rec.count===1?'1 peça':'Pacote com '+rec.count+' peças')+'</strong><small>'+esc(unitValue)+' por unidade</small></span><b>'+currency(o.price)+'</b><button type="button" data-retail-buy="'+esc(o.sku)+'" aria-label="Adicionar '+esc(product.name)+'">'+icon('bag')+'</button></div>';
++    return '<div class="volume-row" data-retail-id="'+esc(key(product.url))+'"><span><strong>'+esc(rec.count===1?'1 peça':'Pacote com '+rec.count+' peças')+'</strong><small>'+esc(unitValue)+' por unidade</small><a class="underlink" href="'+slug('produto',product)+'">'+(rec.count===1?'Ver unidade':'Ver pacote de '+rec.count+' peças')+'</a></span><b>'+currency(o.price)+'</b><button type="button" data-retail-buy="'+esc(o.sku)+'" aria-label="Adicionar '+esc(product.name)+'">'+icon('bag')+'</button></div>';
+@@ -127 +127 @@ function packComparison() {
+-    '<div class="volume-offer"><span class="volume-caption">Unidade ou pacote fechado</span><h3>Batoque de vedação nº 8</h3><p>Escolha o produto avulso ou o pacote fechado. Cada opção é adicionada à sacola separadamente; o preço por peça ajuda na comparação.</p>'+rows.join('')+'<a class="underlink" href="'+slug('produto',pack)+'">Ver especificações do pacote</a></div></section>';
++    '<div class="volume-offer"><span class="volume-caption">Unidade ou pacote fechado</span><h3>Batoque de vedação nº 8</h3><p>Escolha o produto avulso ou o pacote fechado. Veja o preço por peça ou abra a página de cada produto.</p>'+rows.join('')+packSavings(unit,pack)+'</div></section>';
+@@ -142,0 +143,5 @@ function homeLayout() {
++  main.querySelector('[data-start-project]').addEventListener('click',()=>{
++    const target=main.querySelector('.project-band');
++    target.focus({preventScroll:true});
++    target.scrollIntoView({block:'start'});
++  });
+diff --git a/navigation.js b/navigation.js
+index 9786a92..ee9416d 100644
+--- a/navigation.js
++++ b/navigation.js
+@@ -16,0 +17,4 @@ function categoryLink(id) {
++function brandCatalogLink() {
++  const brand=brands.find(item=>norm(item.name)==='harmonia aromas');
++  return brand ? slug('marca',brand) : '#/catalogo';
++}
+@@ -95 +99 @@ function megaPanel(id) {
+-    return '<div class="mega-inner frame"><div class="mega-title"><h2>Todas as categorias</h2>'+close+'</div><div class="mega-index">'+shopMenus.map(item=>'<div class="index-branch">'+menuLink([item.name,item.id==='aprenda'?'page:blog':departmentUrl(item.id),item.icon])+'<button type="button" data-branch="'+item.id+'" aria-label="Abrir submenu de '+esc(item.name)+'">'+icon('chev')+'</button></div>').join('')+'</div><div class="mega-foot">'+menuLink(['Ver todos os departamentos','#/departamentos','grid'])+menuLink(['Ver todos os produtos','#/catalogo','catalog'])+'</div></div>';
++    return '<div class="mega-inner frame"><div class="mega-title"><h2>Todas as categorias</h2>'+close+'</div><div class="mega-index">'+shopMenus.map(item=>'<div class="index-branch">'+menuLink([item.name,item.id==='aprenda'?'page:blog':departmentUrl(item.id),item.icon])+'<button type="button" data-branch="'+item.id+'" aria-label="Abrir submenu de '+esc(item.name)+'">'+icon('chev')+'</button></div>').join('')+'</div><div class="mega-foot">'+menuLink(['Ver todos os departamentos','#/departamentos','grid'])+menuLink(['Ver todos os produtos',brandCatalogLink(),'catalog'])+'</div></div>';
+diff --git a/storefront.js b/storefront.js
+index 943528d..2e02e26 100644
+--- a/storefront.js
++++ b/storefront.js
+@@ -33 +33 @@ function lineage(c){const result=[];for(let p=c;p;p=parents.get(p))result.unshif
+-function members(c,isBrand=false){const urls=new Set((c.products||[]).map(key));if(!isBrand){for(const p of products){if((p.cats||[]).some(u=>{const child=cc.get(key(u));return key(u)===key(c.url)||(child&&lineage(child).includes(c))}))urls.add(key(p.url))}for(const [child] of parents){if(lineage(child).includes(c))for(const u of child.products||[])urls.add(key(u))}}return Array.from(urls,x=>pp.get(x)).filter(Boolean)}
++function members(c,isBrand=false){const urls=new Set((c.products||[]).map(key));if(isBrand){for(const p of products){const brand=infoOf(p).brand;if(brand && norm(brand)===norm(c.name))urls.add(key(p.url))}}else{for(const p of products){if((p.cats||[]).some(u=>{const child=cc.get(key(u));return key(u)===key(c.url)||(child&&lineage(child).includes(c))}))urls.add(key(p.url))}for(const [child] of parents){if(lineage(child).includes(c))for(const u of child.products||[])urls.add(key(u))}}return Array.from(urls,x=>pp.get(x)).filter(Boolean)}
+@@ -147 +147 @@ function offers(p){return (p.offers||[]).filter(o=>o.label&&Number(o.price)>0&&o
+-function displayPrice(p){const os=availableOffers(p);if(os.length){const values=os.map(o=>{const t=offerTerms(p,o);return t.pix??t.price});return (new Set(values).size>1?'A partir de ':'')+currency(Math.min(...values))}return 'Consulte o preço'}
++function displayPrice(p){const os=availableOffers(p);if(os.length){const values=os.map(o=>{const t=offerTerms(p,o);return t.pix??t.price});return (new Set(values).size>1?'A partir de ':'')+currency(Math.min(...values))}return 'Sem oferta disponível'}
+@@ -166 +166 @@ function shelfPrice(product,offer) {
+-    return '<div class="retail-price"><strong>Consulte o preço</strong></div>';
++    return '<div class="retail-price"><strong>Sem oferta disponível</strong></div>';
+@@ -361 +361 @@ function pdTechnical(p,rec) {
+-    (isMaterial(p)?'<div class="pf-doc"><div><h3>FDS e laudo do lote</h3><p>Consulte os documentos técnicos deste produto.</p></div><a class="line-btn" href="'+esc(docHref)+'">Consultar documentos</a></div>':''));
++    (isMaterial(p)?'<div class="pf-doc"><div><h3>FDS e laudo do lote</h3><p>Consulte os documentos técnicos deste produto.</p></div>'+(rec.fds?ext(rec.fds,'Baixar FDS','line-btn'):'')+'<a class="line-btn" href="'+esc(docHref)+'">Consultar documentos</a></div>':''));
+@@ -438,0 +439,8 @@ async function quoteShipping(e,p) {
++function packSavings(unit,pack){
++  const single=availableOffers(unit)[0],bundle=availableOffers(pack)[0],count=infoOf(pack).count;
++  if(!single||!bundle||single.seller!==bundle.seller||infoOf(unit).count!==1||!Number.isInteger(count)||count<=1)return '';
++  const separate=Math.round(single.price*100)*count, saving=separate-Math.round(bundle.price*100);
++  if(!(saving>0 && separate>0))return '';
++  const percent=(saving/separate).toLocaleString('pt-BR',{style:'percent',maximumFractionDigits:1});
++  return '<p class="pack-saving">Economia de '+currency(saving/100)+' ('+percent+') no pacote em relação a '+count+' peças avulsas.</p>';
++}
+@@ -442 +450,2 @@ function packChooser(p,rec){
+-  return '<fieldset class="pf-pack"><legend>Unidade ou pacote fechado</legend>'+group.map(k=>{const item=pp.get(k);if(!item)return '';const r=infoOf(item),o=offers(item)[0];if(!o)return '';return '<a '+(k===key(p.url)?'aria-current="true" ':'')+'href="'+slug('produto',item)+'"><strong>'+esc(o.label)+'</strong><span>'+currency(o.price)+(r.count>1?' · '+(o.price/r.count).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:4})+'/un.':'')+'</span></a>';}).join('')+'</fieldset>';
++  const pair=group.map(k=>pp.get(k)).filter(Boolean),unit=pair.find(i=>infoOf(i).count===1),pack=pair.find(i=>infoOf(i).count>1);
++  return '<fieldset class="pf-pack"><legend>Unidade ou pacote fechado</legend>'+group.map(k=>{const item=pp.get(k);if(!item)return '';const r=infoOf(item),o=offers(item)[0];if(!o)return '';return '<a '+(k===key(p.url)?'aria-current="true" ':'')+'href="'+slug('produto',item)+'"><strong>'+esc(o.label)+'</strong><span>'+currency(o.price)+(r.count>1?' · '+(o.price/r.count).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:4})+'/un.':'')+'</span></a>';}).join('')+(unit&&pack?packSavings(unit,pack):'')+'</fieldset>';
+@@ -493 +502 @@ function renderKitLook() {
+-  document.title='Compre o look | Harmonia Aromas';
++  document.title='Monte seu kit por itens | Harmonia Aromas';
+@@ -495,2 +504,2 @@ function renderKitLook() {
+-  main.innerHTML='<div class="frame look-room">'+crumb(['<a href="#/departamento/kits">Kits</a>','Compre o look'])+
+-    '<div class="look-heading"><span>UM PROJETO, DO SEU JEITO</span><h1>Compre o <em>look.</em></h1><p>Escolha todos os itens ou só os que faltam para criar seu perfume.</p></div>'+
++  main.innerHTML='<div class="frame look-room">'+crumb(['<a href="#/departamento/kits">Kits</a>','Monte seu kit por itens'])+
++    '<div class="look-heading"><span>UM PROJETO, DO SEU JEITO</span><h1>Monte seu kit <em>por itens.</em></h1><p>Escolha todos os itens ou só os que faltam para criar seu perfume.</p></div>'+
+@@ -904 +913,7 @@ if(d.line!==undefined||d.delete!==undefined){const i=Number(d.line??d.delete);if
+-function shopHeader(){head();document.getElementById('tools').innerHTML=[['account','Minha conta','user'],['saved','Favoritos','heart'],['bag','Sacola','bag']].map(([action,label,ico])=>'<button data-drawer="'+action+'" aria-label="'+label+'">'+glyph(ico)+'<span>'+label+'</span>'+(action==='bag'?'<b data-count>0</b>':'')+'</button>').join('');badges()}
++function shopHeader(){
++  head();
++  document.querySelector('header .top a[href="#/pedidos"]')?.remove();
++  document.getElementById('tools').innerHTML='<a class="header-account" aria-label="Minha conta" href="#/conta">'+glyph('user')+'<span>Minha conta</span></a>'+
++    '<button data-drawer="bag" aria-label="Sacola">'+glyph('bag')+'<span>Sacola</span><b data-count>0</b></button>';
++  badges();
++}
