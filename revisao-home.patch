@@ -19,10 +19,10 @@ index f1b89aa..90b5114 100644
 +
 +  document.querySelector('.footer-contact')?.insertAdjacentHTML('beforeend','<h3>Segurança</h3>'+securityLink.replace('<span>Segurança</span>','<span>VTEX PCI</span>'));
 diff --git a/edition.css b/edition.css
-index 56d9de5..9ecdc18 100644
+index 56d9de5..73a8632 100644
 --- a/edition.css
 +++ b/edition.css
-@@ -357,0 +358,19 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
+@@ -357,0 +358,53 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
 +
 +.shelf-track,.kit-track{align-items:stretch}
 +.shelf-track .retail-card,.kit-track .retail-card{display:flex;flex-direction:column;align-self:stretch}
@@ -42,6 +42,40 @@ index 56d9de5..9ecdc18 100644
 +.volume-row .underlink{display:inline-block;margin-top:4px;font-size:.82rem}
 +.pack-saving{font-size:.9rem}
 +@media(max-width:800px){.tools .header-account span{display:none}}
++
++
++/* Cada fileira compartilha as alturas de texto, variações e condições da oferta. */
++.retail-card .retail-configuration { min-height:0; margin:0; padding:0; }
++.retail-card .retail-configuration:not(:empty) { padding-block:8px; }
++.retail-card .retail-configuration .card-volume { display:block; margin-top:4px; }
++.retail-card .retail-info > .retail-price { margin-top:auto; justify-content:flex-end; }
++.retail-card .retail-info > .retail-buy { margin-top:0; padding-top:8px; }
++.retail-card .retail-choices button:focus-visible { outline:2px solid currentColor; outline-offset:1px; }
++@supports (grid-template-rows: subgrid) {
++  :is(.shelf-track,.kit-grid.kit-track):has(> .retail-card) { grid-template-rows:repeat(10,auto); row-gap:0; }
++  .grid:has(> .retail-card) { row-gap:0; }
++  .grid > .retail-card { margin-block-end:14px; }
++  :is(.shelf-track,.kit-track,.grid) > .retail-card {
++    display:grid; grid-row:span 10; grid-template-rows:subgrid; row-gap:0; align-self:stretch; min-width:0;
++  }
++  .retail-card .retail-picture { grid-row:1; width:100%; }
++  :is(.shelf-track,.kit-track,.grid) > .retail-card > .retail-info {
++    display:grid; grid-row:2 / span 9; grid-template-rows:subgrid; grid-template-columns:minmax(0,1fr); row-gap:0;
++  }
++  .retail-info > .product-labels { grid-row:1; align-self:start; }
++  .retail-info > .retail-title { grid-row:2; align-self:start; }
++  .retail-info > .retail-description { grid-row:3; align-self:start; }
++  .retail-info > .retail-configuration { grid-row:4; align-self:start; }
++  :is(.shelf-track,.kit-track,.grid) > .retail-card .retail-info > .retail-price {
++    display:grid; grid-row:5 / span 4; grid-template-rows:subgrid; grid-template-columns:minmax(0,1fr);
++    align-items:baseline; justify-content:stretch; row-gap:0; margin:0; min-height:0;
++  }
++  .retail-info > .retail-price > .price-kind { grid-row:1; }
++  .retail-info > .retail-price > del { grid-row:2; }
++  .retail-info > .retail-price > :is(.retail-amount,strong) { grid-row:3; }
++  .retail-info > .retail-price > .payment-terms { grid-row:4; }
++  .retail-info > .retail-buy { grid-row:9; align-self:end; }
++}
 diff --git a/home.js b/home.js
 index 3cd3531..97f9e96 100644
 --- a/home.js
@@ -86,7 +120,7 @@ index 9786a92..ee9416d 100644
 -    return '<div class="mega-inner frame"><div class="mega-title"><h2>Todas as categorias</h2>'+close+'</div><div class="mega-index">'+shopMenus.map(item=>'<div class="index-branch">'+menuLink([item.name,item.id==='aprenda'?'page:blog':departmentUrl(item.id),item.icon])+'<button type="button" data-branch="'+item.id+'" aria-label="Abrir submenu de '+esc(item.name)+'">'+icon('chev')+'</button></div>').join('')+'</div><div class="mega-foot">'+menuLink(['Ver todos os departamentos','#/departamentos','grid'])+menuLink(['Ver todos os produtos','#/catalogo','catalog'])+'</div></div>';
 +    return '<div class="mega-inner frame"><div class="mega-title"><h2>Todas as categorias</h2>'+close+'</div><div class="mega-index">'+shopMenus.map(item=>'<div class="index-branch">'+menuLink([item.name,item.id==='aprenda'?'page:blog':departmentUrl(item.id),item.icon])+'<button type="button" data-branch="'+item.id+'" aria-label="Abrir submenu de '+esc(item.name)+'">'+icon('chev')+'</button></div>').join('')+'</div><div class="mega-foot">'+menuLink(['Ver todos os departamentos','#/departamentos','grid'])+menuLink(['Ver todos os produtos',brandCatalogLink(),'catalog'])+'</div></div>';
 diff --git a/storefront.js b/storefront.js
-index 943528d..f92c04d 100644
+index 943528d..a60bfab 100644
 --- a/storefront.js
 +++ b/storefront.js
 @@ -33 +33 @@ function lineage(c){const result=[];for(let p=c;p;p=parents.get(p))result.unshif
@@ -101,10 +135,19 @@ index 943528d..f92c04d 100644
 @@ -166 +166 @@ function shelfPrice(product,offer) {
 -    return '<div class="retail-price"><strong>Consulte o preço</strong></div>';
 +    return '<div class="retail-price"><strong>Sem oferta disponível</strong></div>';
-@@ -361 +361 @@ function pdTechnical(p,rec) {
+@@ -168 +168 @@ function shelfPrice(product,offer) {
+-  const priceLabel=kitPdpProfile(product)||isComponentKit(product)?'<small>Kit original</small>':'';
++  const priceLabel=kitPdpProfile(product)||isComponentKit(product)?'<small class="price-kind">Kit original</small>':'';
+@@ -175 +175 @@ function shelfPrice(product,offer) {
+-    (secondary||installment?'<small>'+esc([secondary,installment].filter(Boolean).join(' · '))+'</small>':'')+'</div>';
++    (secondary||installment?'<small class="payment-terms">'+esc([secondary,installment].filter(Boolean).join(' · '))+'</small>':'')+'</div>';
+@@ -237,0 +238,2 @@ function card(p,sku) {
++    '<div class="retail-configuration">'+cardChoices(p,choices,offer)+
++    (offer&&previewQuantityPrices.has(offer.sku)?'<a class="card-volume" href="'+esc(href)+'">Ver preço por quantidade</a>':'')+'</div>'+
+@@ -361 +363 @@ function pdTechnical(p,rec) {
 -    (isMaterial(p)?'<div class="pf-doc"><div><h3>FDS e laudo do lote</h3><p>Consulte os documentos técnicos deste produto.</p></div><a class="line-btn" href="'+esc(docHref)+'">Consultar documentos</a></div>':''));
 +    (isMaterial(p)?'<div class="pf-doc"><div><h3>FDS e laudo do lote</h3><p>Consulte os documentos técnicos deste produto.</p></div>'+(rec.fds?ext(rec.fds,'Baixar FDS','line-btn'):'')+'<a class="line-btn" href="'+esc(docHref)+'">Consultar documentos</a></div>':''));
-@@ -438,0 +439,8 @@ async function quoteShipping(e,p) {
+@@ -438,0 +441,8 @@ async function quoteShipping(e,p) {
 +function packSavings(unit,pack){
 +  const single=availableOffers(unit)[0],bundle=availableOffers(pack)[0],count=infoOf(pack).count;
 +  if(!single||!bundle||single.seller!==bundle.seller||infoOf(unit).count!==1||!Number.isInteger(count)||count<=1)return '';
@@ -113,19 +156,19 @@ index 943528d..f92c04d 100644
 +  const percent=(saving/separate).toLocaleString('pt-BR',{style:'percent',maximumFractionDigits:1});
 +  return '<p class="pack-saving">Economia de '+currency(saving/100)+' ('+percent+') no pacote em relação a '+count+' peças avulsas.</p>';
 +}
-@@ -442 +450,2 @@ function packChooser(p,rec){
+@@ -442 +452,2 @@ function packChooser(p,rec){
 -  return '<fieldset class="pf-pack"><legend>Unidade ou pacote fechado</legend>'+group.map(k=>{const item=pp.get(k);if(!item)return '';const r=infoOf(item),o=offers(item)[0];if(!o)return '';return '<a '+(k===key(p.url)?'aria-current="true" ':'')+'href="'+slug('produto',item)+'"><strong>'+esc(o.label)+'</strong><span>'+currency(o.price)+(r.count>1?' · '+(o.price/r.count).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:4})+'/un.':'')+'</span></a>';}).join('')+'</fieldset>';
 +  const pair=group.map(k=>pp.get(k)).filter(Boolean),unit=pair.find(i=>infoOf(i).count===1),pack=pair.find(i=>infoOf(i).count>1);
 +  return '<fieldset class="pf-pack"><legend>Unidade ou pacote fechado</legend>'+group.map(k=>{const item=pp.get(k);if(!item)return '';const r=infoOf(item),o=offers(item)[0];if(!o)return '';return '<a '+(k===key(p.url)?'aria-current="true" ':'')+'href="'+slug('produto',item)+'"><strong>'+esc(o.label)+'</strong><span>'+currency(o.price)+(r.count>1?' · '+(o.price/r.count).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:4})+'/un.':'')+'</span></a>';}).join('')+(unit&&pack?packSavings(unit,pack):'')+'</fieldset>';
-@@ -493 +502 @@ function renderKitLook() {
+@@ -493 +504 @@ function renderKitLook() {
 -  document.title='Compre o look | Harmonia Aromas';
 +  document.title='Monte seu kit por itens | Harmonia Aromas';
-@@ -495,2 +504,2 @@ function renderKitLook() {
+@@ -495,2 +506,2 @@ function renderKitLook() {
 -  main.innerHTML='<div class="frame look-room">'+crumb(['<a href="#/departamento/kits">Kits</a>','Compre o look'])+
 -    '<div class="look-heading"><span>UM PROJETO, DO SEU JEITO</span><h1>Compre o <em>look.</em></h1><p>Escolha todos os itens ou só os que faltam para criar seu perfume.</p></div>'+
 +  main.innerHTML='<div class="frame look-room">'+crumb(['<a href="#/departamento/kits">Kits</a>','Monte seu kit por itens'])+
 +    '<div class="look-heading"><span>UM PROJETO, DO SEU JEITO</span><h1>Monte seu kit <em>por itens.</em></h1><p>Escolha todos os itens ou só os que faltam para criar seu perfume.</p></div>'+
-@@ -904 +913,7 @@ if(d.line!==undefined||d.delete!==undefined){const i=Number(d.line??d.delete);if
+@@ -904 +915,7 @@ if(d.line!==undefined||d.delete!==undefined){const i=Number(d.line??d.delete);if
 -function shopHeader(){head();document.getElementById('tools').innerHTML=[['account','Minha conta','user'],['saved','Favoritos','heart'],['bag','Sacola','bag']].map(([action,label,ico])=>'<button data-drawer="'+action+'" aria-label="'+label+'">'+glyph(ico)+'<span>'+label+'</span>'+(action==='bag'?'<b data-count>0</b>':'')+'</button>').join('');badges()}
 +function shopHeader(){
 +  head();
