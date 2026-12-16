@@ -1,5 +1,369 @@
+diff --git a/checkout-preview.500233737d13d0a5.js b/checkout-preview.500233737d13d0a5.js
+deleted file mode 100644
+index 7d295db..0000000
+--- a/checkout-preview.500233737d13d0a5.js
++++ /dev/null
+@@ -1,176 +0,0 @@
+-'use strict';
+-
+-// Approval site only. The provisioned storefront hands its validated cart to VTEX Checkout.
+-const exampleDeliveryCents = 1200;
+-const previewFreeFreightMinimumCents = 25001;
+-const demoDestinations = {
+-  sp: { city: 'São Paulo', uf: 'SP', cep: '01001-000', southeast: true },
+-  rs: { city: 'Porto Alegre', uf: 'RS', cep: '90010-000', southeast: false },
+-};
+-const checkoutSteps = ['cart', 'email', 'profile', 'shipping', 'payment'];
+-const checkoutLabels = ['Carrinho', 'E-mail', 'Dados pessoais', 'Entrega', 'Pagamento'];
+-let checkoutPreview;
+-
+-function previewFreightRemaining(subtotalCents) {
+-  return Math.max(0, previewFreeFreightMinimumCents - subtotalCents);
+-}
+-function demoFreight(cart, destination) {
+-  if (!destination) return null;
+-  return destination.southeast && previewFreightRemaining(cart.total) === 0 ? 0 : exampleDeliveryCents;
+-}
+-function newCheckoutPreview() {
+-  return { email: '', profile: null, address: null, estimate: null, method: '', signature: '', complete: false };
+-}
+-function checkoutURL(step) { return '#/checkout/' + step; }
+-function checkoutField(name, label, value = '', attrs = '') {
+-  return '<label class="ck-field">'+label+'<input name="'+name+'" value="'+esc(value)+'" autocomplete="off" '+attrs+'></label>';
+-}
+-function checkoutBack(step, label) {
+-  return '<a class="ck-back" href="'+checkoutURL(step)+'">'+label+'</a>';
+-}
+-function checkoutProgress(step) {
+-  return '<nav class="ck-progress" aria-label="Etapas da compra"><ol>'+checkoutSteps.map((key,i)=>{
+-    const title = checkoutLabels[i];
+-    const current = checkoutSteps.indexOf(step);
+-    return '<li'+(i===current?' aria-current="step"':'')+'>'+(i<current?'<a href="'+checkoutURL(key)+'">'+title+'</a>':'<span>'+title+'</span>')+'</li>';
+-  }).join('')+'</ol></nav>';
+-}
+-function checkoutSummary(cart, state, step) {
+-  const freight = demoFreight(cart, state.address || state.estimate);
+-  const discount = state.method==='pix' && cart.allPix ? Math.max(0,cart.total-cart.pix) : 0;
+-  const row = (key,value)=>'<div><dt>'+key+'</dt><dd>'+value+'</dd></div>';
+-  const review = step === 'cart';
+-  const items = review ? '' : '<details class="checkout-items" open><summary>Itens do pedido</summary>'+cart.rows+'</details>';
+-  return '<aside class="checkout-summary"><div class="checkout-head"><h2>Resumo do pedido</h2>'+
+-    (review?'':checkoutBack('cart','Editar carrinho'))+'</div>'+items+'<dl>'+
+-    row('Subtotal',currency(cart.total/100))+(discount?row('Desconto no Pix','− '+currency(discount/100)):'')+
+-    row('Entrega',freight===null?'A calcular':freight===0?'Grátis':currency(freight/100))+
+-    '<div class="checkout-total"><dt>Total'+(freight===null?' sem frete':'')+'</dt><dd aria-live="polite">'+currency((cart.total-discount+(freight||0))/100)+'</dd></div></dl>'+
+-    (review ? minimumOrderMessage(cart.total)+(cart.total<previewMinimumOrderCents?'<button class="bag-checkout" disabled>Fechar pedido</button>':'<a class="bag-checkout" href="'+checkoutURL('email')+'">Fechar pedido</a>') : '')+'</aside>';
+-}
+-function checkoutProfileForm(state) {
+-  const data=state.profile||{};
+-  return '<form data-ck-form="profile"><p>'+esc(state.email)+' · '+checkoutBack('email','Alterar e-mail')+'</p><div class="ck-fields">'+
+-    checkoutField('first','Nome',data.first,'required')+checkoutField('last','Sobrenome',data.last,'required')+
+-    checkoutField('phone','Telefone',data.phone,'type="tel" inputmode="tel" required')+
+-    checkoutField('cpf','CPF',data.cpf,'inputmode="numeric" placeholder="000.000.000-00" pattern="[0-9]{11}|[0-9]{3}\\.[0-9]{3}\\.[0-9]{3}-[0-9]{2}" required')+'</div>'+
+-    '<label class="ck-check"><input type="checkbox" name="company" '+(data.company?'checked':'')+'> Incluir dados de pessoa jurídica</label>'+
+-    '<fieldset class="ck-company" '+(data.company?'':'hidden disabled')+'><legend>Dados da empresa</legend><div class="ck-fields">'+
+-    checkoutField('companyName','Razão social',data.companyName,'required')+checkoutField('cnpj','CNPJ',data.cnpj,'required')+'</div></fieldset>'+
+-    '<button type="button" class="ck-example-fill" data-example-profile>Usar dados fictícios</button><button class="ck-next">Ir para entrega</button></form>';
+-}
+-function checkoutShippingForm(state) {
+-  const a=state.address||state.estimate||{};
+-  return '<form data-ck-form="shipping"><div class="ck-fields">'+
+-    checkoutField('cep','CEP',a.cep,'inputmode="numeric" maxlength="9" pattern="[0-9]{5}-?[0-9]{3}" placeholder="00000-000" required')+
+-    checkoutField('street','Rua ou avenida',a.street,'required')+checkoutField('number','Número',a.number,'required')+
+-    checkoutField('extra','Complemento (opcional)',a.extra)+checkoutField('city','Cidade',a.city,'required')+
+-    checkoutField('uf','Estado (UF)',a.uf,'maxlength="2" pattern="[A-Za-z]{2}" required')+'</div>'+
+-    '<p class="ck-example">Para testar com um endereço fictício: <button type="button" data-address="sp">São Paulo</button> · <button type="button" data-address="rs">Porto Alegre</button></p>'+
+-    '<div class="ck-delivery" role="status"></div><button class="ck-next">Ir para pagamento</button></form>';
+-}
+-function checkoutPaymentForm(cart,state) {
+-  function choice(id,label,detail) {
+-    return '<label class="ck-choice"><input type="radio" name="method" value="'+id+'" required '+(state.method===id?'checked':'')+'><span><strong>'+label+'</strong><small>'+detail+'</small></span></label>';
+-  }
+-  return '<form data-ck-form="payment"><fieldset><legend>Como você prefere pagar?</legend>'+
+-    (cart.allPix&&cart.pix>0?choice('pix','Pix',currency(cart.pix/100)+' em produtos'):'')+
+-    choice('card','Cartão de crédito','Pagamento de teste')+'</fieldset>'+minimumOrderMessage(cart.total)+
+-    '<button class="bag-checkout" '+(!state.method||cart.total<previewMinimumOrderCents?'disabled':'')+'>Finalizar simulação</button></form>';
+-}
+-function checkoutAddress(form) {
+-  const address = Object.fromEntries(new FormData(form));
+-  const prefix=Number(address.cep.replace(/\D/g,'').slice(0,2));
+-  return {...address,uf:(address.uf||'').toUpperCase(),southeast:prefix>=1 && prefix<=39};
+-}
+-function checkoutPanel(step, current, body, completed, summary='') {
+-  return '<section class="checkout-panel" data-current="'+(current===step)+'"><div class="checkout-head"><h2>'+checkoutLabels[checkoutSteps.indexOf(step)]+'</h2>'+
+-    (completed&&current!==step?checkoutBack(step,'Editar'):'')+'</div>'+(current===step?body:completed?'<p>'+esc(summary)+'</p>':'')+'</section>';
+-}
+-function renderCheckout() {
+-  const state=checkoutPreview||=newCheckoutPreview();
+-  const cart=bagSummary(true);
+-  const signature=JSON.stringify([bag,kitItems]);
+-  if(state.signature && state.signature!==signature) { state.complete=false; state.method=''; }
+-  state.signature=signature;
+-  let step=routeParts().id||'cart';
+-  const wrap=(html)=>{ main.innerHTML='<div class="frame checkout-review">'+html+'<footer class="checkout-trust"><a target="_blank" rel="noopener" href="https://compliance.vtex.com/?itemUid=53e1508c-665e-45a8-9ce0-03fdf9ae1efb"><img src="./media/cd445f06eba083a4.png" alt="PCI DSS · VTEX" width="100" height="62">Segurança da plataforma VTEX</a></footer></div>'; };
+-  if(!cart.rows) {
+-    checkoutPreview=null;
+-    wrap('<h1>Sua sacola está vazia</h1><a class="solid" href="#/catalogo">Explorar catálogo</a>');return;
+-  }
+-  if(step==='confirmation'&&state.complete) {
+-    wrap('<section class="checkout-panel checkout-done"><h1>Simulação concluída</h1><p>Nenhum pedido ou cobrança foi gerado.</p><a class="solid" href="#/">Voltar à loja</a></section>');return;
+-  }
+-  const permitted=cart.total<previewMinimumOrderCents?'cart':!state.email?'email':!state.profile?'profile':!state.address?'shipping':'payment';
+-  if(!checkoutSteps.includes(step)||checkoutSteps.indexOf(step)>checkoutSteps.indexOf(permitted)){
+-    step='cart';
+-    history.replaceState(history.state,'',checkoutURL(step));
+-  }
+-  const notice='<p class="checkout-note">Prévia de compra · Use dados fictícios. Nenhuma cobrança será realizada.</p>';
+-  let body='';
+-  if(step==='cart') {
+-    body='<div class="ck-cart"><div class="ck-cart-head">Produtos</div>'+bagSummary('review').rows+
+-      '<form class="ck-estimate" data-ck-form="cart">'+checkoutField('cep','Estimar entrega pelo CEP',state.address?.cep||state.estimate?.cep||lastQuotedCep,'inputmode="numeric" maxlength="9" pattern="[0-9]{5}-?[0-9]{3}" placeholder="00000-000" required')+
+-      '<button class="line-btn">Calcular frete</button></form><a href="#/catalogo" class="ck-back">Continuar comprando</a></div>';
+-  } else if(step==='email'){
+-    body='<section class="checkout-panel ck-email"><h2>Informe seu e-mail</h2><p>Você usará este e-mail para acompanhar seu pedido.</p><form data-ck-form="email">'+
+-      checkoutField('email','E-mail',state.email,'type="email" placeholder="seunome@exemplo.com" required')+
+-      '<button class="ck-next">Continuar</button></form></section>';
+-  } else {
+-    const profile=state.profile;
+-    const address=state.address;
+-    body=checkoutPanel('profile',step,step==='profile'?checkoutProfileForm(state):'',!!profile,profile?[profile.first,profile.last,profile.companyName].filter(Boolean).join(' '):'')+
+-      checkoutPanel('shipping',step,step==='shipping'?checkoutShippingForm(state):'',!!address,address?address.street+', '+address.number+' · '+address.city+' / '+address.uf:'')+
+-      checkoutPanel('payment',step,step==='payment'?checkoutPaymentForm(cart,state):'',false);
+-  }
+-  wrap(checkoutProgress(step)+'<h1>'+(step==='cart'?'Meu carrinho':'Finalizar compra')+'</h1>'+notice+'<div class="checkout-columns"><div class="checkout-stages">'+body+'</div>'+checkoutSummary(cart,state,step)+'</div>');
+-  const form=main.querySelector('[data-ck-form]');
+-  if(!form)return;
+-  if(step==='profile')form.onclick=event=>{
+-    if(!event.target.closest('[data-example-profile]'))return;
+-    for(const [key,value] of Object.entries({first:'Cliente',last:'Teste',phone:'11900000000',cpf:'00000000000',companyName:'Empresa de Exemplo',cnpj:'00000000000000'}))form.elements[key].value=value;
+-  };
+-  const quote=()=>{
+-    const output=form.querySelector('.ck-delivery');
+-    if(!output)return;
+-    const valid=/^[0-9]{5}-?[0-9]{3}$/.test(form.elements.cep.value);
+-    const rate=valid?demoFreight(cart,checkoutAddress(form)):null;
+-    output.textContent=valid?'Entrega padrão de exemplo · '+(rate?currency(rate/100):'Grátis'):'';
+-  };
+-  if(step==='shipping'){
+-    quote();form.oninput=quote;
+-    form.onclick=event=>{
+-      const button=event.target.closest('[data-address]');
+-      if(!button)return;
+-      const demo=demoDestinations[button.dataset.address];
+-      for(const [key,value] of Object.entries({cep:demo.cep,street:'Rua de Exemplo',number:'100',city:demo.city,uf:demo.uf}))form.elements[key].value=value;
+-      quote();
+-    };
+-  }
+-  form.onchange=event=>{
+-    if(event.target.name==='company'){
+-      const group=form.querySelector('.ck-company');group.hidden=group.disabled=!event.target.checked;
+-    }else if(event.target.name==='method'){
+-      state.method=event.target.value;renderCheckout();main.querySelector('[name="method"]:checked')?.focus({preventScroll:true});
+-    }
+-  };
+-  form.onsubmit=event=>{
+-    event.preventDefault();if(!form.reportValidity())return;
+-    const data=Object.fromEntries(new FormData(form));
+-    if(step==='cart'){
+-      const estimate=checkoutAddress(form);
+-      if(state.address?.cep.replace(/\D/g,'')!==estimate.cep.replace(/\D/g,''))state.address=null;
+-      state.estimate=estimate;lastQuotedCep=estimate.cep.replace(/\D/g,'');renderCheckout();
+-    }else if(step==='email'){
+-      if(state.email!==data.email.trim()){state.profile=null;state.address=null;state.method='';}
+-      state.email=data.email.trim();location.hash=checkoutURL('profile');
+-    }else if(step==='profile'){
+-      state.profile=data;location.hash=checkoutURL('shipping');
+-    }else if(step==='shipping'){
+-      state.address=checkoutAddress(form);state.estimate=state.address;location.hash=checkoutURL('payment');
+-    }else if(step==='payment' && state.method && cart.total>=previewMinimumOrderCents){
+-      state.complete=true;location.hash=checkoutURL('confirmation');
+-    }
+-  };
+-}
+diff --git a/checkout-preview.js b/checkout-preview.js
+deleted file mode 100644
+index 7d295db..0000000
+--- a/checkout-preview.js
++++ /dev/null
+@@ -1,176 +0,0 @@
+-'use strict';
+-
+-// Approval site only. The provisioned storefront hands its validated cart to VTEX Checkout.
+-const exampleDeliveryCents = 1200;
+-const previewFreeFreightMinimumCents = 25001;
+-const demoDestinations = {
+-  sp: { city: 'São Paulo', uf: 'SP', cep: '01001-000', southeast: true },
+-  rs: { city: 'Porto Alegre', uf: 'RS', cep: '90010-000', southeast: false },
+-};
+-const checkoutSteps = ['cart', 'email', 'profile', 'shipping', 'payment'];
+-const checkoutLabels = ['Carrinho', 'E-mail', 'Dados pessoais', 'Entrega', 'Pagamento'];
+-let checkoutPreview;
+-
+-function previewFreightRemaining(subtotalCents) {
+-  return Math.max(0, previewFreeFreightMinimumCents - subtotalCents);
+-}
+-function demoFreight(cart, destination) {
+-  if (!destination) return null;
+-  return destination.southeast && previewFreightRemaining(cart.total) === 0 ? 0 : exampleDeliveryCents;
+-}
+-function newCheckoutPreview() {
+-  return { email: '', profile: null, address: null, estimate: null, method: '', signature: '', complete: false };
+-}
+-function checkoutURL(step) { return '#/checkout/' + step; }
+-function checkoutField(name, label, value = '', attrs = '') {
+-  return '<label class="ck-field">'+label+'<input name="'+name+'" value="'+esc(value)+'" autocomplete="off" '+attrs+'></label>';
+-}
+-function checkoutBack(step, label) {
+-  return '<a class="ck-back" href="'+checkoutURL(step)+'">'+label+'</a>';
+-}
+-function checkoutProgress(step) {
+-  return '<nav class="ck-progress" aria-label="Etapas da compra"><ol>'+checkoutSteps.map((key,i)=>{
+-    const title = checkoutLabels[i];
+-    const current = checkoutSteps.indexOf(step);
+-    return '<li'+(i===current?' aria-current="step"':'')+'>'+(i<current?'<a href="'+checkoutURL(key)+'">'+title+'</a>':'<span>'+title+'</span>')+'</li>';
+-  }).join('')+'</ol></nav>';
+-}
+-function checkoutSummary(cart, state, step) {
+-  const freight = demoFreight(cart, state.address || state.estimate);
+-  const discount = state.method==='pix' && cart.allPix ? Math.max(0,cart.total-cart.pix) : 0;
+-  const row = (key,value)=>'<div><dt>'+key+'</dt><dd>'+value+'</dd></div>';
+-  const review = step === 'cart';
+-  const items = review ? '' : '<details class="checkout-items" open><summary>Itens do pedido</summary>'+cart.rows+'</details>';
+-  return '<aside class="checkout-summary"><div class="checkout-head"><h2>Resumo do pedido</h2>'+
+-    (review?'':checkoutBack('cart','Editar carrinho'))+'</div>'+items+'<dl>'+
+-    row('Subtotal',currency(cart.total/100))+(discount?row('Desconto no Pix','− '+currency(discount/100)):'')+
+-    row('Entrega',freight===null?'A calcular':freight===0?'Grátis':currency(freight/100))+
+-    '<div class="checkout-total"><dt>Total'+(freight===null?' sem frete':'')+'</dt><dd aria-live="polite">'+currency((cart.total-discount+(freight||0))/100)+'</dd></div></dl>'+
+-    (review ? minimumOrderMessage(cart.total)+(cart.total<previewMinimumOrderCents?'<button class="bag-checkout" disabled>Fechar pedido</button>':'<a class="bag-checkout" href="'+checkoutURL('email')+'">Fechar pedido</a>') : '')+'</aside>';
+-}
+-function checkoutProfileForm(state) {
+-  const data=state.profile||{};
+-  return '<form data-ck-form="profile"><p>'+esc(state.email)+' · '+checkoutBack('email','Alterar e-mail')+'</p><div class="ck-fields">'+
+-    checkoutField('first','Nome',data.first,'required')+checkoutField('last','Sobrenome',data.last,'required')+
+-    checkoutField('phone','Telefone',data.phone,'type="tel" inputmode="tel" required')+
+-    checkoutField('cpf','CPF',data.cpf,'inputmode="numeric" placeholder="000.000.000-00" pattern="[0-9]{11}|[0-9]{3}\\.[0-9]{3}\\.[0-9]{3}-[0-9]{2}" required')+'</div>'+
+-    '<label class="ck-check"><input type="checkbox" name="company" '+(data.company?'checked':'')+'> Incluir dados de pessoa jurídica</label>'+
+-    '<fieldset class="ck-company" '+(data.company?'':'hidden disabled')+'><legend>Dados da empresa</legend><div class="ck-fields">'+
+-    checkoutField('companyName','Razão social',data.companyName,'required')+checkoutField('cnpj','CNPJ',data.cnpj,'required')+'</div></fieldset>'+
+-    '<button type="button" class="ck-example-fill" data-example-profile>Usar dados fictícios</button><button class="ck-next">Ir para entrega</button></form>';
+-}
+-function checkoutShippingForm(state) {
+-  const a=state.address||state.estimate||{};
+-  return '<form data-ck-form="shipping"><div class="ck-fields">'+
+-    checkoutField('cep','CEP',a.cep,'inputmode="numeric" maxlength="9" pattern="[0-9]{5}-?[0-9]{3}" placeholder="00000-000" required')+
+-    checkoutField('street','Rua ou avenida',a.street,'required')+checkoutField('number','Número',a.number,'required')+
+-    checkoutField('extra','Complemento (opcional)',a.extra)+checkoutField('city','Cidade',a.city,'required')+
+-    checkoutField('uf','Estado (UF)',a.uf,'maxlength="2" pattern="[A-Za-z]{2}" required')+'</div>'+
+-    '<p class="ck-example">Para testar com um endereço fictício: <button type="button" data-address="sp">São Paulo</button> · <button type="button" data-address="rs">Porto Alegre</button></p>'+
+-    '<div class="ck-delivery" role="status"></div><button class="ck-next">Ir para pagamento</button></form>';
+-}
+-function checkoutPaymentForm(cart,state) {
+-  function choice(id,label,detail) {
+-    return '<label class="ck-choice"><input type="radio" name="method" value="'+id+'" required '+(state.method===id?'checked':'')+'><span><strong>'+label+'</strong><small>'+detail+'</small></span></label>';
+-  }
+-  return '<form data-ck-form="payment"><fieldset><legend>Como você prefere pagar?</legend>'+
+-    (cart.allPix&&cart.pix>0?choice('pix','Pix',currency(cart.pix/100)+' em produtos'):'')+
+-    choice('card','Cartão de crédito','Pagamento de teste')+'</fieldset>'+minimumOrderMessage(cart.total)+
+-    '<button class="bag-checkout" '+(!state.method||cart.total<previewMinimumOrderCents?'disabled':'')+'>Finalizar simulação</button></form>';
+-}
+-function checkoutAddress(form) {
+-  const address = Object.fromEntries(new FormData(form));
+-  const prefix=Number(address.cep.replace(/\D/g,'').slice(0,2));
+-  return {...address,uf:(address.uf||'').toUpperCase(),southeast:prefix>=1 && prefix<=39};
+-}
+-function checkoutPanel(step, current, body, completed, summary='') {
+-  return '<section class="checkout-panel" data-current="'+(current===step)+'"><div class="checkout-head"><h2>'+checkoutLabels[checkoutSteps.indexOf(step)]+'</h2>'+
+-    (completed&&current!==step?checkoutBack(step,'Editar'):'')+'</div>'+(current===step?body:completed?'<p>'+esc(summary)+'</p>':'')+'</section>';
+-}
+-function renderCheckout() {
+-  const state=checkoutPreview||=newCheckoutPreview();
+-  const cart=bagSummary(true);
+-  const signature=JSON.stringify([bag,kitItems]);
+-  if(state.signature && state.signature!==signature) { state.complete=false; state.method=''; }
+-  state.signature=signature;
+-  let step=routeParts().id||'cart';
+-  const wrap=(html)=>{ main.innerHTML='<div class="frame checkout-review">'+html+'<footer class="checkout-trust"><a target="_blank" rel="noopener" href="https://compliance.vtex.com/?itemUid=53e1508c-665e-45a8-9ce0-03fdf9ae1efb"><img src="./media/cd445f06eba083a4.png" alt="PCI DSS · VTEX" width="100" height="62">Segurança da plataforma VTEX</a></footer></div>'; };
+-  if(!cart.rows) {
+-    checkoutPreview=null;
+-    wrap('<h1>Sua sacola está vazia</h1><a class="solid" href="#/catalogo">Explorar catálogo</a>');return;
+-  }
+-  if(step==='confirmation'&&state.complete) {
+-    wrap('<section class="checkout-panel checkout-done"><h1>Simulação concluída</h1><p>Nenhum pedido ou cobrança foi gerado.</p><a class="solid" href="#/">Voltar à loja</a></section>');return;
+-  }
+-  const permitted=cart.total<previewMinimumOrderCents?'cart':!state.email?'email':!state.profile?'profile':!state.address?'shipping':'payment';
+-  if(!checkoutSteps.includes(step)||checkoutSteps.indexOf(step)>checkoutSteps.indexOf(permitted)){
+-    step='cart';
+-    history.replaceState(history.state,'',checkoutURL(step));
+-  }
+-  const notice='<p class="checkout-note">Prévia de compra · Use dados fictícios. Nenhuma cobrança será realizada.</p>';
+-  let body='';
+-  if(step==='cart') {
+-    body='<div class="ck-cart"><div class="ck-cart-head">Produtos</div>'+bagSummary('review').rows+
+-      '<form class="ck-estimate" data-ck-form="cart">'+checkoutField('cep','Estimar entrega pelo CEP',state.address?.cep||state.estimate?.cep||lastQuotedCep,'inputmode="numeric" maxlength="9" pattern="[0-9]{5}-?[0-9]{3}" placeholder="00000-000" required')+
+-      '<button class="line-btn">Calcular frete</button></form><a href="#/catalogo" class="ck-back">Continuar comprando</a></div>';
+-  } else if(step==='email'){
+-    body='<section class="checkout-panel ck-email"><h2>Informe seu e-mail</h2><p>Você usará este e-mail para acompanhar seu pedido.</p><form data-ck-form="email">'+
+-      checkoutField('email','E-mail',state.email,'type="email" placeholder="seunome@exemplo.com" required')+
+-      '<button class="ck-next">Continuar</button></form></section>';
+-  } else {
+-    const profile=state.profile;
+-    const address=state.address;
+-    body=checkoutPanel('profile',step,step==='profile'?checkoutProfileForm(state):'',!!profile,profile?[profile.first,profile.last,profile.companyName].filter(Boolean).join(' '):'')+
+-      checkoutPanel('shipping',step,step==='shipping'?checkoutShippingForm(state):'',!!address,address?address.street+', '+address.number+' · '+address.city+' / '+address.uf:'')+
+-      checkoutPanel('payment',step,step==='payment'?checkoutPaymentForm(cart,state):'',false);
+-  }
+-  wrap(checkoutProgress(step)+'<h1>'+(step==='cart'?'Meu carrinho':'Finalizar compra')+'</h1>'+notice+'<div class="checkout-columns"><div class="checkout-stages">'+body+'</div>'+checkoutSummary(cart,state,step)+'</div>');
+-  const form=main.querySelector('[data-ck-form]');
+-  if(!form)return;
+-  if(step==='profile')form.onclick=event=>{
+-    if(!event.target.closest('[data-example-profile]'))return;
+-    for(const [key,value] of Object.entries({first:'Cliente',last:'Teste',phone:'11900000000',cpf:'00000000000',companyName:'Empresa de Exemplo',cnpj:'00000000000000'}))form.elements[key].value=value;
+-  };
+-  const quote=()=>{
+-    const output=form.querySelector('.ck-delivery');
+-    if(!output)return;
+-    const valid=/^[0-9]{5}-?[0-9]{3}$/.test(form.elements.cep.value);
+-    const rate=valid?demoFreight(cart,checkoutAddress(form)):null;
+-    output.textContent=valid?'Entrega padrão de exemplo · '+(rate?currency(rate/100):'Grátis'):'';
+-  };
+-  if(step==='shipping'){
+-    quote();form.oninput=quote;
+-    form.onclick=event=>{
+-      const button=event.target.closest('[data-address]');
+-      if(!button)return;
+-      const demo=demoDestinations[button.dataset.address];
+-      for(const [key,value] of Object.entries({cep:demo.cep,street:'Rua de Exemplo',number:'100',city:demo.city,uf:demo.uf}))form.elements[key].value=value;
+-      quote();
+-    };
+-  }
+-  form.onchange=event=>{
+-    if(event.target.name==='company'){
+-      const group=form.querySelector('.ck-company');group.hidden=group.disabled=!event.target.checked;
+-    }else if(event.target.name==='method'){
+-      state.method=event.target.value;renderCheckout();main.querySelector('[name="method"]:checked')?.focus({preventScroll:true});
+-    }
+-  };
+-  form.onsubmit=event=>{
+-    event.preventDefault();if(!form.reportValidity())return;
+-    const data=Object.fromEntries(new FormData(form));
+-    if(step==='cart'){
+-      const estimate=checkoutAddress(form);
+-      if(state.address?.cep.replace(/\D/g,'')!==estimate.cep.replace(/\D/g,''))state.address=null;
+-      state.estimate=estimate;lastQuotedCep=estimate.cep.replace(/\D/g,'');renderCheckout();
+-    }else if(step==='email'){
+-      if(state.email!==data.email.trim()){state.profile=null;state.address=null;state.method='';}
+-      state.email=data.email.trim();location.hash=checkoutURL('profile');
+-    }else if(step==='profile'){
+-      state.profile=data;location.hash=checkoutURL('shipping');
+-    }else if(step==='shipping'){
+-      state.address=checkoutAddress(form);state.estimate=state.address;location.hash=checkoutURL('payment');
+-    }else if(step==='payment' && state.method && cart.total>=previewMinimumOrderCents){
+-      state.complete=true;location.hash=checkoutURL('confirmation');
+-    }
+-  };
+-}
 diff --git a/customer-care.js b/customer-care.js
-index f1b89aa..90b5114 100644
+index f1b89aa..44939a4 100644
 --- a/customer-care.js
 +++ b/customer-care.js
 @@ -20 +20 @@ function newsletterForm(locationId){
@@ -18,11 +382,41 @@ index f1b89aa..90b5114 100644
 +  if(methods?.tagName==='SPAN')methods.outerHTML='<div class="payment-marks"><span class="payment-card" style="background-position:-0px 0" role="img" aria-label="Visa"></span><span class="payment-card" style="background-position:-50px 0" role="img" aria-label="Mastercard"></span><span class="payment-card" style="background-position:-200px 0" role="img" aria-label="Elo"></span><span class="payment-card" style="background-position:-150px 0" role="img" aria-label="Diners Club"></span><span class="payment-card" style="background-position:-100px 0" role="img" aria-label="American Express"></span><img width="71" height="25" alt="Pix" src="https://cdn.awsli.com.br/production/static/img/formas-de-pagamento/pix-logo.png"><img width="90" height="25" alt="Boleto" src="https://cdn.awsli.com.br/production/static/img/formas-de-pagamento/boleto-logo.png"></div>';
 +
 +  document.querySelector('.footer-contact')?.insertAdjacentHTML('beforeend','<h3>Segurança</h3>'+securityLink.replace('<span>Segurança</span>','<span>VTEX PCI</span>'));
+@@ -57,12 +66,0 @@ document.addEventListener('submit',event=>{
+-document.addEventListener('click',event=>{
+-  const tab=event.target.closest('[data-account-tab]');if(!tab)return;
+-  const sections=[
+-    ['Perfil','Os dados pessoais aparecem após o login na loja integrada.'],
+-    ['Pedidos','Nenhum pedido nesta conta de demonstração.'],
+-    ['Endereços','Os endereços de entrega aparecem após o login na loja integrada.'],
+-    ['Favoritos','']
+-  ];
+-  tab.parentNode.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button===tab)));
+-  const [label,message]=sections[Number(tab.dataset.accountTab)];
+-  main.querySelector('[data-account-panel]').innerHTML='<h2>'+label+'</h2>'+(label==='Favoritos'?'<button class="line-btn" type="button" data-drawer="saved">Ver meus favoritos</button>':'<p>'+message+'</p>');
+-});
+diff --git a/departments.1de9a93fff27a059.js b/departments.f1a739200453238f.js
+similarity index 98%
+rename from departments.1de9a93fff27a059.js
+rename to departments.f1a739200453238f.js
+index b1e84b0..5452e11 100644
+--- a/departments.1de9a93fff27a059.js
++++ b/departments.f1a739200453238f.js
+@@ -236 +236 @@ function departmentDirectory(){
+-  main.innerHTML='<div class="frame catalog-room">'+crumb(['Departamentos'])+'<h1 class="plp-title">Departamentos</h1><div class="directory-tiles">'+menus.map(m=>'<a href="'+departmentUrl(m.id)+'"><img src="'+esc(images[departmentContent[m.id].photo])+'" alt=""><div><h2>'+esc(m.name)+'</h2><p>'+esc(departmentContent[m.id].intro)+'</p></div></a>').join('')+'</div><h2 class="all-title">Índice de categorias</h2><div class="directory">'+commercialTree.map(treeDirectory).join('')+'</div>'+(brands.length?'<h2 class="all-title">Marcas</h2><div class="chips">'+brands.map(b=>go('marca',b,'chip')).join('')+'</div>':'')+'</div>';
++  main.innerHTML='<div class="frame catalog-room">'+crumb(['Departamentos'])+'<h1 class="plp-title">Departamentos</h1><div class="directory-tiles">'+menus.map(m=>'<a href="'+departmentUrl(m.id)+'"><img src="'+esc(images[departmentContent[m.id].photo])+'" alt=""><div><h2>'+esc(m.name)+'</h2><p>'+esc(departmentContent[m.id].intro)+'</p></div></a>').join('')+'</div></div>';
+diff --git a/departments.js b/departments.js
+index b1e84b0..5452e11 100644
+--- a/departments.js
++++ b/departments.js
+@@ -236 +236 @@ function departmentDirectory(){
+-  main.innerHTML='<div class="frame catalog-room">'+crumb(['Departamentos'])+'<h1 class="plp-title">Departamentos</h1><div class="directory-tiles">'+menus.map(m=>'<a href="'+departmentUrl(m.id)+'"><img src="'+esc(images[departmentContent[m.id].photo])+'" alt=""><div><h2>'+esc(m.name)+'</h2><p>'+esc(departmentContent[m.id].intro)+'</p></div></a>').join('')+'</div><h2 class="all-title">Índice de categorias</h2><div class="directory">'+commercialTree.map(treeDirectory).join('')+'</div>'+(brands.length?'<h2 class="all-title">Marcas</h2><div class="chips">'+brands.map(b=>go('marca',b,'chip')).join('')+'</div>':'')+'</div>';
++  main.innerHTML='<div class="frame catalog-room">'+crumb(['Departamentos'])+'<h1 class="plp-title">Departamentos</h1><div class="directory-tiles">'+menus.map(m=>'<a href="'+departmentUrl(m.id)+'"><img src="'+esc(images[departmentContent[m.id].photo])+'" alt=""><div><h2>'+esc(m.name)+'</h2><p>'+esc(departmentContent[m.id].intro)+'</p></div></a>').join('')+'</div></div>';
 diff --git a/edition.css b/edition.css
-index 56d9de5..73a8632 100644
+index 56d9de5..2ce26d0 100644
 --- a/edition.css
 +++ b/edition.css
-@@ -357,0 +358,53 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
+@@ -357,0 +358,55 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
 +
 +.shelf-track,.kit-track{align-items:stretch}
 +.shelf-track .retail-card,.kit-track .retail-card{display:flex;flex-direction:column;align-self:stretch}
@@ -76,6 +470,8 @@ index 56d9de5..73a8632 100644
 +  .retail-info > .retail-price > .payment-terms { grid-row:4; }
 +  .retail-info > .retail-buy { grid-row:9; align-self:end; }
 +}
++.catalog-room > .directory-tiles:last-child{margin-bottom:0}
++.bag-footer .bag-preview-note{font-size:.875rem;line-height:1.4;margin:.6rem 0;color:inherit}
 diff --git a/home.js b/home.js
 index 3cd3531..97f9e96 100644
 --- a/home.js
@@ -107,6 +503,18 @@ index 3cd3531..97f9e96 100644
 +    target.focus({preventScroll:true});
 +    target.scrollIntoView({block:'start'});
 +  });
+diff --git a/index.html b/index.html
+index 171a92c..7bd8f95 100644
+--- a/index.html
++++ b/index.html
+@@ -12 +12 @@
+-<a class="skip" href="#conteudo">Pular para o conteúdo</a><header><div class="top"><div class="utility-inner frame"><a href="#/pagina/pagina%2Fharmonia-prime.html">Harmonia Prime · Conheça o programa de fidelidade</a><nav aria-label="Atendimento e conta"><a href="#/atendimento">Revendas e empresas</a><a href="./quem-somos/">Quem somos</a><a href="#/pedidos">Meus pedidos</a></nav></div></div><div class="head frame"><a class="logo" href="#/" aria-label="Harmonia Aromas, início"><img src="./media/6fa75d1727be004f.png" alt="Harmonia Aromas"></a><div class="search-box"><form class="search" id="search" role="search"><input type="search" name="q" aria-label="Buscar produtos" placeholder="O que você procura?" autocomplete="off" aria-controls="suggest" aria-expanded="false"><button type="submit" aria-label="Buscar" data-icon="search"></button></form><nav class="suggest" id="suggest" aria-label="Sugestões de busca" hidden></nav></div><div class="tools" id="tools"><button data-drawer="account" aria-label="Minha conta"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2c0-4 4-6 8-6s8 2 8 6v2"/></svg><span>Minha conta</span></button><button data-drawer="saved" aria-label="Favoritos"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 4.8c-2.2-2-5.7-1.3-8.7 1.9-3-3.2-6.5-3.9-8.7-1.9-2.4 2.2-2.2 5.9.3 8.5L12 21l8.4-7.7c2.5-2.6 2.7-6.3.3-8.5Z"/></svg><span>Favoritos</span></button><button data-drawer="bag" aria-label="Sacola"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 1 1 6 0v3"/></svg><span>Sacola</span><b data-count>0</b></button></div></div><div class="nav-bar"><nav class="frame nav" id="nav" aria-label="Departamentos"><button type="button" class="nav-trigger" id="opener" data-menu="all" aria-controls="panel" aria-expanded="false"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-grid"></use></svg><span>Categorias</span></span></button><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="essencias" href="#/departamento/essencias"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-droplet"></use></svg><span>Essências</span></span></a><button class="nav-expand" data-menu="essencias" aria-label="Abrir submenu de Essências" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="embalagens" href="#/departamento/embalagens"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-bottle"></use></svg><span>Frascos e embalagens</span></span></a><button class="nav-expand" data-menu="embalagens" aria-label="Abrir submenu de Frascos e embalagens" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="bases" href="#/departamento/bases"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-flask"></use></svg><span>Bases e fixadores</span></span></a><button class="nav-expand" data-menu="bases" aria-label="Abrir submenu de Bases e fixadores" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="velas" href="#/departamento/velas"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-candle"></use></svg><span>Velas e saboaria</span></span></a><button class="nav-expand" data-menu="velas" aria-label="Abrir submenu de Velas e saboaria" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="kits" href="#/departamento/kits"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-kit"></use></svg><span>Kits e amostras</span></span></a><button class="nav-expand" data-menu="kits" aria-label="Abrir submenu de Kits e amostras" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="aprenda" href="#/pagina/pagina%2Fblog.html"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-book"></use></svg><span>Aprenda</span></span></a><button class="nav-expand" data-menu="aprenda" aria-label="Abrir submenu de Aprenda" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="ofertas" href="#/departamento/ofertas"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-tag"></use></svg><span>Ofertas</span></span></a><button class="nav-expand" data-menu="ofertas" aria-label="Abrir submenu de Ofertas" aria-controls="panel" aria-expanded="false"></button></span></nav></div><div id="panel" class="panel" role="region" aria-label="Categorias e guias" hidden></div></header><div id="nav-shade" hidden aria-hidden="true"></div>
++<a class="skip" href="#conteudo">Pular para o conteúdo</a><header><div class="top"><div class="utility-inner frame"><a href="#/pagina/pagina%2Fharmonia-prime.html">Harmonia Prime · Conheça o programa de fidelidade</a><nav aria-label="Atendimento e conta"><a href="#/atendimento">Revendas e empresas</a><a href="./quem-somos/">Quem somos</a></nav></div></div><div class="head frame"><a class="logo" href="#/" aria-label="Harmonia Aromas, início"><img src="./media/6fa75d1727be004f.png" alt="Harmonia Aromas"></a><div class="search-box"><form class="search" id="search" role="search"><input type="search" name="q" aria-label="Buscar produtos" placeholder="O que você procura?" autocomplete="off" aria-controls="suggest" aria-expanded="false"><button type="submit" aria-label="Buscar" data-icon="search"></button></form><nav class="suggest" id="suggest" aria-label="Sugestões de busca" hidden></nav></div><div class="tools" id="tools"><a class="header-account" aria-label="Minha conta" href="https://harmoniaromas.myvtex.com/api/io/account"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2c0-4 4-6 8-6s8 2 8 6v2"/></svg><span>Minha conta</span></a><button data-drawer="saved" aria-label="Favoritos"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 4.8c-2.2-2-5.7-1.3-8.7 1.9-3-3.2-6.5-3.9-8.7-1.9-2.4 2.2-2.2 5.9.3 8.5L12 21l8.4-7.7c2.5-2.6 2.7-6.3.3-8.5Z"/></svg><span>Favoritos</span></button><button data-drawer="bag" aria-label="Sacola"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 1 1 6 0v3"/></svg><span>Sacola</span><b data-count>0</b></button></div></div><div class="nav-bar"><nav class="frame nav" id="nav" aria-label="Departamentos"><button type="button" class="nav-trigger" id="opener" data-menu="all" aria-controls="panel" aria-expanded="false"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-grid"></use></svg><span>Categorias</span></span></button><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="essencias" href="#/departamento/essencias"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-droplet"></use></svg><span>Essências</span></span></a><button class="nav-expand" data-menu="essencias" aria-label="Abrir submenu de Essências" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="embalagens" href="#/departamento/embalagens"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-bottle"></use></svg><span>Frascos e embalagens</span></span></a><button class="nav-expand" data-menu="embalagens" aria-label="Abrir submenu de Frascos e embalagens" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="bases" href="#/departamento/bases"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-flask"></use></svg><span>Bases e fixadores</span></span></a><button class="nav-expand" data-menu="bases" aria-label="Abrir submenu de Bases e fixadores" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="velas" href="#/departamento/velas"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-candle"></use></svg><span>Velas e saboaria</span></span></a><button class="nav-expand" data-menu="velas" aria-label="Abrir submenu de Velas e saboaria" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="kits" href="#/departamento/kits"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-kit"></use></svg><span>Kits e amostras</span></span></a><button class="nav-expand" data-menu="kits" aria-label="Abrir submenu de Kits e amostras" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="aprenda" href="#/pagina/pagina%2Fblog.html"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-book"></use></svg><span>Aprenda</span></span></a><button class="nav-expand" data-menu="aprenda" aria-label="Abrir submenu de Aprenda" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="ofertas" href="#/departamento/ofertas"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-tag"></use></svg><span>Ofertas</span></span></a><button class="nav-expand" data-menu="ofertas" aria-label="Abrir submenu de Ofertas" aria-controls="panel" aria-expanded="false"></button></span></nav></div><div id="panel" class="panel" role="region" aria-label="Categorias e guias" hidden></div></header><div id="nav-shade" hidden aria-hidden="true"></div>
+@@ -16,2 +16,2 @@
+-<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.5854051d973b7ec4.js"></script><script src="./home.01f7f3fb5fad1fc3.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.1de9a93fff27a059.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.8c2a8c7ec890ac05.js"></script>
+-<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4a4b324f2e356a82.js"></script><script src="./volume-pricing.js"></script><script src="./checkout-preview.500233737d13d0a5.js"></script><script src="./storefront.28655234544fb734.js"></script></body></html>
++<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.5854051d973b7ec4.js"></script><script src="./home.01f7f3fb5fad1fc3.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.f1a739200453238f.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.8c2a8c7ec890ac05.js"></script>
++<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4a4b324f2e356a82.js"></script><script src="./volume-pricing.js"></script><script src="./storefront.28655234544fb734.js"></script></body></html>
 diff --git a/navigation.js b/navigation.js
 index 9786a92..ee9416d 100644
 --- a/navigation.js
@@ -119,35 +527,83 @@ index 9786a92..ee9416d 100644
 @@ -95 +99 @@ function megaPanel(id) {
 -    return '<div class="mega-inner frame"><div class="mega-title"><h2>Todas as categorias</h2>'+close+'</div><div class="mega-index">'+shopMenus.map(item=>'<div class="index-branch">'+menuLink([item.name,item.id==='aprenda'?'page:blog':departmentUrl(item.id),item.icon])+'<button type="button" data-branch="'+item.id+'" aria-label="Abrir submenu de '+esc(item.name)+'">'+icon('chev')+'</button></div>').join('')+'</div><div class="mega-foot">'+menuLink(['Ver todos os departamentos','#/departamentos','grid'])+menuLink(['Ver todos os produtos','#/catalogo','catalog'])+'</div></div>';
 +    return '<div class="mega-inner frame"><div class="mega-title"><h2>Todas as categorias</h2>'+close+'</div><div class="mega-index">'+shopMenus.map(item=>'<div class="index-branch">'+menuLink([item.name,item.id==='aprenda'?'page:blog':departmentUrl(item.id),item.icon])+'<button type="button" data-branch="'+item.id+'" aria-label="Abrir submenu de '+esc(item.name)+'">'+icon('chev')+'</button></div>').join('')+'</div><div class="mega-foot">'+menuLink(['Ver todos os departamentos','#/departamentos','grid'])+menuLink(['Ver todos os produtos',brandCatalogLink(),'catalog'])+'</div></div>';
+diff --git a/quem-somos/index.html b/quem-somos/index.html
+index 644c25f..4cd655a 100644
+--- a/quem-somos/index.html
++++ b/quem-somos/index.html
+@@ -12 +12 @@
+-<a class="skip" href="./quem-somos/#conteudo">Pular para o conteúdo</a><header><div class="top"><div class="utility-inner frame"><a href="#/pagina/pagina%2Fharmonia-prime.html">Harmonia Prime · Conheça o programa de fidelidade</a><nav aria-label="Atendimento e conta"><a href="#/atendimento">Revendas e empresas</a><a href="./quem-somos/">Quem somos</a><a href="#/pedidos">Meus pedidos</a></nav></div></div><div class="head frame"><a class="logo" href="#/" aria-label="Harmonia Aromas, início"><img src="./media/6fa75d1727be004f.png" alt="Harmonia Aromas"></a><div class="search-box"><form class="search" id="search" role="search"><input type="search" name="q" aria-label="Buscar produtos" placeholder="O que você procura?" autocomplete="off" aria-controls="suggest" aria-expanded="false"><button type="submit" aria-label="Buscar" data-icon="search"></button></form><nav class="suggest" id="suggest" aria-label="Sugestões de busca" hidden></nav></div><div class="tools" id="tools"><button data-drawer="account" aria-label="Minha conta"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2c0-4 4-6 8-6s8 2 8 6v2"/></svg><span>Minha conta</span></button><button data-drawer="saved" aria-label="Favoritos"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 4.8c-2.2-2-5.7-1.3-8.7 1.9-3-3.2-6.5-3.9-8.7-1.9-2.4 2.2-2.2 5.9.3 8.5L12 21l8.4-7.7c2.5-2.6 2.7-6.3.3-8.5Z"/></svg><span>Favoritos</span></button><button data-drawer="bag" aria-label="Sacola"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 1 1 6 0v3"/></svg><span>Sacola</span><b data-count>0</b></button></div></div><div class="nav-bar"><nav class="frame nav" id="nav" aria-label="Departamentos"><button type="button" class="nav-trigger" id="opener" data-menu="all" aria-controls="panel" aria-expanded="false"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-grid"></use></svg><span>Categorias</span></span></button><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="essencias" href="#/departamento/essencias"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-droplet"></use></svg><span>Essências</span></span></a><button class="nav-expand" data-menu="essencias" aria-label="Abrir submenu de Essências" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="embalagens" href="#/departamento/embalagens"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-bottle"></use></svg><span>Frascos e embalagens</span></span></a><button class="nav-expand" data-menu="embalagens" aria-label="Abrir submenu de Frascos e embalagens" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="bases" href="#/departamento/bases"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-flask"></use></svg><span>Bases e fixadores</span></span></a><button class="nav-expand" data-menu="bases" aria-label="Abrir submenu de Bases e fixadores" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="velas" href="#/departamento/velas"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-candle"></use></svg><span>Velas e saboaria</span></span></a><button class="nav-expand" data-menu="velas" aria-label="Abrir submenu de Velas e saboaria" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="kits" href="#/departamento/kits"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-kit"></use></svg><span>Kits e amostras</span></span></a><button class="nav-expand" data-menu="kits" aria-label="Abrir submenu de Kits e amostras" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="aprenda" href="#/pagina/pagina%2Fblog.html"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-book"></use></svg><span>Aprenda</span></span></a><button class="nav-expand" data-menu="aprenda" aria-label="Abrir submenu de Aprenda" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="ofertas" href="#/departamento/ofertas"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-tag"></use></svg><span>Ofertas</span></span></a><button class="nav-expand" data-menu="ofertas" aria-label="Abrir submenu de Ofertas" aria-controls="panel" aria-expanded="false"></button></span></nav></div><div id="panel" class="panel" role="region" aria-label="Categorias e guias" hidden></div></header><div id="nav-shade" hidden aria-hidden="true"></div>
++<a class="skip" href="./quem-somos/#conteudo">Pular para o conteúdo</a><header><div class="top"><div class="utility-inner frame"><a href="#/pagina/pagina%2Fharmonia-prime.html">Harmonia Prime · Conheça o programa de fidelidade</a><nav aria-label="Atendimento e conta"><a href="#/atendimento">Revendas e empresas</a><a href="./quem-somos/">Quem somos</a></nav></div></div><div class="head frame"><a class="logo" href="#/" aria-label="Harmonia Aromas, início"><img src="./media/6fa75d1727be004f.png" alt="Harmonia Aromas"></a><div class="search-box"><form class="search" id="search" role="search"><input type="search" name="q" aria-label="Buscar produtos" placeholder="O que você procura?" autocomplete="off" aria-controls="suggest" aria-expanded="false"><button type="submit" aria-label="Buscar" data-icon="search"></button></form><nav class="suggest" id="suggest" aria-label="Sugestões de busca" hidden></nav></div><div class="tools" id="tools"><a class="header-account" aria-label="Minha conta" href="https://harmoniaromas.myvtex.com/api/io/account"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2c0-4 4-6 8-6s8 2 8 6v2"/></svg><span>Minha conta</span></a><button data-drawer="saved" aria-label="Favoritos"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 4.8c-2.2-2-5.7-1.3-8.7 1.9-3-3.2-6.5-3.9-8.7-1.9-2.4 2.2-2.2 5.9.3 8.5L12 21l8.4-7.7c2.5-2.6 2.7-6.3.3-8.5Z"/></svg><span>Favoritos</span></button><button data-drawer="bag" aria-label="Sacola"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 1 1 6 0v3"/></svg><span>Sacola</span><b data-count>0</b></button></div></div><div class="nav-bar"><nav class="frame nav" id="nav" aria-label="Departamentos"><button type="button" class="nav-trigger" id="opener" data-menu="all" aria-controls="panel" aria-expanded="false"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-grid"></use></svg><span>Categorias</span></span></button><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="essencias" href="#/departamento/essencias"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-droplet"></use></svg><span>Essências</span></span></a><button class="nav-expand" data-menu="essencias" aria-label="Abrir submenu de Essências" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="embalagens" href="#/departamento/embalagens"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-bottle"></use></svg><span>Frascos e embalagens</span></span></a><button class="nav-expand" data-menu="embalagens" aria-label="Abrir submenu de Frascos e embalagens" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="bases" href="#/departamento/bases"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-flask"></use></svg><span>Bases e fixadores</span></span></a><button class="nav-expand" data-menu="bases" aria-label="Abrir submenu de Bases e fixadores" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="velas" href="#/departamento/velas"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-candle"></use></svg><span>Velas e saboaria</span></span></a><button class="nav-expand" data-menu="velas" aria-label="Abrir submenu de Velas e saboaria" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="kits" href="#/departamento/kits"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-kit"></use></svg><span>Kits e amostras</span></span></a><button class="nav-expand" data-menu="kits" aria-label="Abrir submenu de Kits e amostras" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="aprenda" href="#/pagina/pagina%2Fblog.html"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-book"></use></svg><span>Aprenda</span></span></a><button class="nav-expand" data-menu="aprenda" aria-label="Abrir submenu de Aprenda" aria-controls="panel" aria-expanded="false"></button></span><span class="nav-pair"><a class="nav-trigger nav-destination" data-menu="ofertas" href="#/departamento/ofertas"><span class="menu-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./harmonia-menu.svg#ha-menu-tag"></use></svg><span>Ofertas</span></span></a><button class="nav-expand" data-menu="ofertas" aria-label="Abrir submenu de Ofertas" aria-controls="panel" aria-expanded="false"></button></span></nav></div><div id="panel" class="panel" role="region" aria-label="Categorias e guias" hidden></div></header><div id="nav-shade" hidden aria-hidden="true"></div>
+@@ -16,2 +16,2 @@
+-<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.5854051d973b7ec4.js"></script><script src="./home.01f7f3fb5fad1fc3.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.1de9a93fff27a059.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.8c2a8c7ec890ac05.js"></script>
+-<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4a4b324f2e356a82.js"></script><script src="./volume-pricing.js"></script><script src="./checkout-preview.500233737d13d0a5.js"></script><script src="./storefront.28655234544fb734.js"></script></body></html>
++<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.5854051d973b7ec4.js"></script><script src="./home.01f7f3fb5fad1fc3.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.f1a739200453238f.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.8c2a8c7ec890ac05.js"></script>
++<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4a4b324f2e356a82.js"></script><script src="./volume-pricing.js"></script><script src="./storefront.28655234544fb734.js"></script></body></html>
 diff --git a/storefront.js b/storefront.js
-index 943528d..a60bfab 100644
+index 943528d..7371196 100644
 --- a/storefront.js
 +++ b/storefront.js
-@@ -33 +33 @@ function lineage(c){const result=[];for(let p=c;p;p=parents.get(p))result.unshif
+@@ -2,0 +3,7 @@
++// Rotas da conta Harmonia no discovery.config.js do FastStore.
++const vtexAccountUrl = 'https://harmoniaromas.myvtex.com/api/io/account';
++const vtexRoutes = Object.freeze({
++  conta: vtexAccountUrl,
++  pedidos: vtexAccountUrl + '#/orders',
++  checkout: 'https://harmoniaromas.myvtex.com/checkout'
++});
+@@ -33 +40 @@ function lineage(c){const result=[];for(let p=c;p;p=parents.get(p))result.unshif
 -function members(c,isBrand=false){const urls=new Set((c.products||[]).map(key));if(!isBrand){for(const p of products){if((p.cats||[]).some(u=>{const child=cc.get(key(u));return key(u)===key(c.url)||(child&&lineage(child).includes(c))}))urls.add(key(p.url))}for(const [child] of parents){if(lineage(child).includes(c))for(const u of child.products||[])urls.add(key(u))}}return Array.from(urls,x=>pp.get(x)).filter(Boolean)}
 +function members(c,isBrand=false){const urls=new Set((c.products||[]).map(key));if(isBrand){for(const p of products){const brand=infoOf(p).brand;if(brand && norm(brand)===norm(c.name))urls.add(key(p.url))}}else{for(const p of products){if((p.cats||[]).some(u=>{const child=cc.get(key(u));return key(u)===key(c.url)||(child&&lineage(child).includes(c))}))urls.add(key(p.url))}for(const [child] of parents){if(lineage(child).includes(c))for(const u of child.products||[])urls.add(key(u))}}return Array.from(urls,x=>pp.get(x)).filter(Boolean)}
-@@ -97 +97 @@ function render(r = routeParts()) {
+@@ -42,2 +49,2 @@ document.getElementById('footer-pages').innerHTML=pages.map(p=>go('pagina',p)).j
+-    '<a href="#/atendimento">Fale conosco</a><a href="#/pedidos">Meus pedidos</a>'+
+-    '<button type="button" data-drawer="saved">Favoritos</button><a href="#/conta">Minha conta</a>'+
++    '<a href="#/atendimento">Fale conosco</a><a href="'+vtexRoutes.pedidos+'">Meus pedidos</a>'+
++    '<button type="button" data-drawer="saved">Favoritos</button><a href="'+vtexRoutes.conta+'">Minha conta</a>'+
+@@ -63 +70 @@ const rawVariants=Array.isArray(p.variants)?p.variants.join(' · '):p.variants;m
+-const servicePageTitles = {atendimento:'Fale conosco', pedidos:'Meus pedidos', conta:'Minha conta', retirada:'Ponto de retirada'};
++const servicePageTitles = {atendimento:'Fale conosco', retirada:'Ponto de retirada'};
+@@ -77,5 +83,0 @@ function renderServicePage(type) {
+-  }else if(type==='pedidos'){
+-    content='<p>O histórico de compras estará disponível aqui quando a conta da loja estiver conectada. Para consultar um pedido já realizado, fale com a Harmonia.</p>'+
+-      '<a class="underlink" href="#/atendimento">Falar com o atendimento</a>';
+-  }else{
+-    content='<p>Na loja integrada, você poderá entrar com Google ou e-mail. Explore as áreas da conta de demonstração.</p><nav class="account-tabs" aria-label="Áreas da conta">'+['Perfil','Pedidos','Endereços','Favoritos'].map((t,i)=>'<button type="button" data-account-tab="'+i+'" aria-pressed="'+(!i)+'">'+t+'</button>').join('')+'</nav><div data-account-panel aria-live="polite"><h2>Perfil</h2><p>Os dados pessoais aparecem após o login na loja integrada.</p></div>';
+@@ -91,2 +93,5 @@ function render(r = routeParts()) {
+-  document.body.classList.toggle('checkout-page',r.type==='checkout');
+-  if(r.type!=='checkout') checkoutPreview=null;
++  // Preserva links antigos sem encaminhar dados da prévia para a VTEX.
++  if(Object.hasOwn(vtexRoutes,r.type)){
++    location.replace(vtexRoutes[r.type]);
++    return;
++  }
+@@ -97 +102 @@ function render(r = routeParts()) {
 -  const val=r.type==='produto'?pp.get(r.id):r.type==='categoria'?cc.get(r.id):r.type==='marca'?bb.get(r.id):r.type==='pagina'?ii.get(r.id):null;document.title=(val?.name||(r.type==='busca'?'Busca':r.type==='departamentos'?'Departamentos':r.type==='catalogo'?'Catálogo':''))+(r.type?' | ':'')+'Harmonia Aromas';form.elements.q.value=r.type==='busca'?r.params.get('q')||'':'';if(Object.hasOwn(servicePageTitles,r.type)){renderServicePage(r.type)}else if(r.type==='quem-somos'){document.title='Quem somos | Harmonia Aromas';mountBrandStory()}else if(r.type==='checkout'){document.title='Checkout | Harmonia Aromas';renderCheckout()}else if(r.type==='produto'&&val)renderProduct(val);else if(r.type==='documentos'){document.title='FDS e procedência | Harmonia Aromas';documentsPage(r.params)}else if(r.type==='pagina'&&val)editorialPage(val);else if(r.type==='familias-olfativas'){renderScentGuide(r.params)}else if(r.type==='departamento'&&taxonomyPaths.has(r.id)){const branch=taxonomyPaths.get(r.id),menu=shopMenus.find(m=>m.id===(branch.ancestors[0]||branch).id);document.title=branch.name+' | Harmonia Aromas';renderListing(r.type,null,r.params,menu,branch);}else if(r.type==='departamento'&&r.id==='ofertas'){renderListing(r.type,null,r.params,shopMenus.find(m=>m.id==='ofertas'));}else if(r.type==='kit-look')renderKitLook();else if(r.type==='monte-seu-kit')renderKit(r.params);else if((r.type==='categoria'||r.type==='marca')&&val){const menu=r.type==='categoria'&&shopMenus.find(m=>m.root===r.id&&departmentContent[m.id]&&departmentContent[m.id].roots.length===1);renderListing(r.type,val,r.params,menu);}else if(r.type==='catalogo'||r.type==='busca')renderListing(r.type,null,r.params);else if(r.type==='departamentos')departmentDirectory();else homeLayout();if(lastPath!==r.path||r.params.has('p'))window.scrollTo({top:0,behavior:'instant'});lastPath=r.path
-+  const val=r.type==='produto'?pp.get(r.id):r.type==='categoria'?cc.get(r.id):r.type==='marca'?bb.get(r.id):r.type==='pagina'?ii.get(r.id):null;document.title=(val?.name||(r.type==='busca'?'Busca':r.type==='departamentos'?'Departamentos':r.type==='catalogo'?'Catálogo':''))+(r.type?' | ':'')+'Harmonia Aromas';form.elements.q.value=r.type==='busca'?r.params.get('q')||'':'';if(Object.hasOwn(servicePageTitles,r.type)){renderServicePage(r.type)}else if(r.type==='quem-somos'){document.title='Quem somos | Harmonia Aromas';mountBrandStory()}else if(r.type==='checkout'){document.title='Checkout | Harmonia Aromas';renderCheckout()}else if(r.type==='produto'&&val)renderProduct(val);else if(r.type==='documentos'){document.title='FDS e procedência | Harmonia Aromas';documentsPage(r.params)}else if(r.type==='pagina'&&val)editorialPage(val);else if(r.type==='familias-olfativas'){renderScentGuide(r.params)}else if(r.type==='departamento'&&taxonomyPaths.has(r.id)){const branch=taxonomyPaths.get(r.id),menu=shopMenus.find(m=>m.id===(branch.ancestors[0]||branch).id);document.title=branch.name+' | Harmonia Aromas';renderListing(r.type,null,r.params,menu,branch);}else if(r.type==='departamento'&&r.id==='ofertas'){renderListing(r.type,null,r.params,shopMenus.find(m=>m.id==='ofertas'));}else if(r.type==='kit-look')renderKitLook();else if(r.type==='monte-seu-kit')renderKit(r.params);else if((r.type==='categoria'||r.type==='marca')&&val){const menu=r.type==='categoria' ? shopMenus.find(m=>m.root===r.id&&departmentContent[m.id]&&departmentContent[m.id].roots.length===1) : undefined;renderListing(r.type,val,r.params,menu);}else if(r.type==='catalogo'||r.type==='busca')renderListing(r.type,null,r.params);else if(r.type==='departamentos')departmentDirectory();else homeLayout();if(lastPath!==r.path||r.params.has('p'))window.scrollTo({top:0,behavior:'instant'});lastPath=r.path
-@@ -147 +147 @@ function offers(p){return (p.offers||[]).filter(o=>o.label&&Number(o.price)>0&&o
++  const val=r.type==='produto'?pp.get(r.id):r.type==='categoria'?cc.get(r.id):r.type==='marca'?bb.get(r.id):r.type==='pagina'?ii.get(r.id):null;document.title=(val?.name||(r.type==='busca'?'Busca':r.type==='departamentos'?'Departamentos':r.type==='catalogo'?'Catálogo':''))+(r.type?' | ':'')+'Harmonia Aromas';form.elements.q.value=r.type==='busca'?r.params.get('q')||'':'';if(Object.hasOwn(servicePageTitles,r.type)){renderServicePage(r.type)}else if(r.type==='quem-somos'){document.title='Quem somos | Harmonia Aromas';mountBrandStory()}else if(r.type==='produto'&&val)renderProduct(val);else if(r.type==='documentos'){document.title='FDS e procedência | Harmonia Aromas';documentsPage(r.params)}else if(r.type==='pagina'&&val)editorialPage(val);else if(r.type==='familias-olfativas'){renderScentGuide(r.params)}else if(r.type==='departamento'&&taxonomyPaths.has(r.id)){const branch=taxonomyPaths.get(r.id),menu=shopMenus.find(m=>m.id===(branch.ancestors[0]||branch).id);document.title=branch.name+' | Harmonia Aromas';renderListing(r.type,null,r.params,menu,branch);}else if(r.type==='departamento'&&r.id==='ofertas'){renderListing(r.type,null,r.params,shopMenus.find(m=>m.id==='ofertas'));}else if(r.type==='kit-look')renderKitLook();else if(r.type==='monte-seu-kit')renderKit(r.params);else if((r.type==='categoria'||r.type==='marca')&&val){const menu=r.type==='categoria' ? shopMenus.find(m=>m.root===r.id&&departmentContent[m.id]&&departmentContent[m.id].roots.length===1) : undefined;renderListing(r.type,val,r.params,menu);}else if(r.type==='catalogo'||r.type==='busca')renderListing(r.type,null,r.params);else if(r.type==='departamentos')departmentDirectory();else homeLayout();if(lastPath!==r.path||r.params.has('p'))window.scrollTo({top:0,behavior:'instant'});lastPath=r.path
+@@ -133 +138,4 @@ suggest.addEventListener('click',hideSuggestions);document.addEventListener('foc
+-const previewMinimumOrderCents=2500;
++const previewFreeFreightMinimumCents = 25001;
++function previewFreightRemaining(subtotalCents) {
++  return Math.max(0, previewFreeFreightMinimumCents - subtotalCents);
++}
+@@ -147 +155 @@ function offers(p){return (p.offers||[]).filter(o=>o.label&&Number(o.price)>0&&o
 -function displayPrice(p){const os=availableOffers(p);if(os.length){const values=os.map(o=>{const t=offerTerms(p,o);return t.pix??t.price});return (new Set(values).size>1?'A partir de ':'')+currency(Math.min(...values))}return 'Consulte o preço'}
 +function displayPrice(p){const os=availableOffers(p);if(os.length){const values=os.map(o=>{const t=offerTerms(p,o);return t.pix??t.price});return (new Set(values).size>1?'A partir de ':'')+currency(Math.min(...values))}return 'Sem oferta disponível'}
-@@ -166 +166 @@ function shelfPrice(product,offer) {
+@@ -166 +174 @@ function shelfPrice(product,offer) {
 -    return '<div class="retail-price"><strong>Consulte o preço</strong></div>';
 +    return '<div class="retail-price"><strong>Sem oferta disponível</strong></div>';
-@@ -168 +168 @@ function shelfPrice(product,offer) {
+@@ -168 +176 @@ function shelfPrice(product,offer) {
 -  const priceLabel=kitPdpProfile(product)||isComponentKit(product)?'<small>Kit original</small>':'';
 +  const priceLabel=kitPdpProfile(product)||isComponentKit(product)?'<small class="price-kind">Kit original</small>':'';
-@@ -175 +175 @@ function shelfPrice(product,offer) {
+@@ -175 +183 @@ function shelfPrice(product,offer) {
 -    (secondary||installment?'<small>'+esc([secondary,installment].filter(Boolean).join(' · '))+'</small>':'')+'</div>';
 +    (secondary||installment?'<small class="payment-terms">'+esc([secondary,installment].filter(Boolean).join(' · '))+'</small>':'')+'</div>';
-@@ -237,0 +238,2 @@ function card(p,sku) {
+@@ -237,0 +246,2 @@ function card(p,sku) {
 +    '<div class="retail-configuration">'+cardChoices(p,choices,offer)+
 +    (offer&&previewQuantityPrices.has(offer.sku)?'<a class="card-volume" href="'+esc(href)+'">Ver preço por quantidade</a>':'')+'</div>'+
-@@ -361 +363 @@ function pdTechnical(p,rec) {
+@@ -361 +371 @@ function pdTechnical(p,rec) {
 -    (isMaterial(p)?'<div class="pf-doc"><div><h3>FDS e laudo do lote</h3><p>Consulte os documentos técnicos deste produto.</p></div><a class="line-btn" href="'+esc(docHref)+'">Consultar documentos</a></div>':''));
 +    (isMaterial(p)?'<div class="pf-doc"><div><h3>FDS e laudo do lote</h3><p>Consulte os documentos técnicos deste produto.</p></div>'+(rec.fds?ext(rec.fds,'Baixar FDS','line-btn'):'')+'<a class="line-btn" href="'+esc(docHref)+'">Consultar documentos</a></div>':''));
-@@ -438,0 +441,8 @@ async function quoteShipping(e,p) {
+@@ -438,0 +449,8 @@ async function quoteShipping(e,p) {
 +function packSavings(unit,pack){
 +  const single=availableOffers(unit)[0],bundle=availableOffers(pack)[0],count=infoOf(pack).count;
 +  if(!single||!bundle||single.seller!==bundle.seller||infoOf(unit).count!==1||!Number.isInteger(count)||count<=1)return '';
@@ -156,24 +612,51 @@ index 943528d..a60bfab 100644
 +  const percent=(saving/separate).toLocaleString('pt-BR',{style:'percent',maximumFractionDigits:1});
 +  return '<p class="pack-saving">Economia de '+currency(saving/100)+' ('+percent+') no pacote em relação a '+count+' peças avulsas.</p>';
 +}
-@@ -442 +452,2 @@ function packChooser(p,rec){
+@@ -442 +460,2 @@ function packChooser(p,rec){
 -  return '<fieldset class="pf-pack"><legend>Unidade ou pacote fechado</legend>'+group.map(k=>{const item=pp.get(k);if(!item)return '';const r=infoOf(item),o=offers(item)[0];if(!o)return '';return '<a '+(k===key(p.url)?'aria-current="true" ':'')+'href="'+slug('produto',item)+'"><strong>'+esc(o.label)+'</strong><span>'+currency(o.price)+(r.count>1?' · '+(o.price/r.count).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:4})+'/un.':'')+'</span></a>';}).join('')+'</fieldset>';
 +  const pair=group.map(k=>pp.get(k)).filter(Boolean),unit=pair.find(i=>infoOf(i).count===1),pack=pair.find(i=>infoOf(i).count>1);
 +  return '<fieldset class="pf-pack"><legend>Unidade ou pacote fechado</legend>'+group.map(k=>{const item=pp.get(k);if(!item)return '';const r=infoOf(item),o=offers(item)[0];if(!o)return '';return '<a '+(k===key(p.url)?'aria-current="true" ':'')+'href="'+slug('produto',item)+'"><strong>'+esc(o.label)+'</strong><span>'+currency(o.price)+(r.count>1?' · '+(o.price/r.count).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:4})+'/un.':'')+'</span></a>';}).join('')+(unit&&pack?packSavings(unit,pack):'')+'</fieldset>';
-@@ -493 +504 @@ function renderKitLook() {
+@@ -493 +512 @@ function renderKitLook() {
 -  document.title='Compre o look | Harmonia Aromas';
 +  document.title='Monte seu kit por itens | Harmonia Aromas';
-@@ -495,2 +506,2 @@ function renderKitLook() {
+@@ -495,2 +514,2 @@ function renderKitLook() {
 -  main.innerHTML='<div class="frame look-room">'+crumb(['<a href="#/departamento/kits">Kits</a>','Compre o look'])+
 -    '<div class="look-heading"><span>UM PROJETO, DO SEU JEITO</span><h1>Compre o <em>look.</em></h1><p>Escolha todos os itens ou só os que faltam para criar seu perfume.</p></div>'+
 +  main.innerHTML='<div class="frame look-room">'+crumb(['<a href="#/departamento/kits">Kits</a>','Monte seu kit por itens'])+
 +    '<div class="look-heading"><span>UM PROJETO, DO SEU JEITO</span><h1>Monte seu kit <em>por itens.</em></h1><p>Escolha todos os itens ou só os que faltam para criar seu perfume.</p></div>'+
-@@ -904 +915,7 @@ if(d.line!==undefined||d.delete!==undefined){const i=Number(d.line??d.delete);if
+@@ -827 +846 @@ function persistAdd(p,o,qty,cycle=0){if(!o||!Number.isInteger(qty)||qty<1||qty>p
+-function openDrawer(mode){if(!overlays.open){returnFocus=document.activeElement;overlays.showModal()}overlays.dataset.mode=mode;const title=document.getElementById('dialog-title');title.textContent=mode==='bag'?'Minha sacola':mode==='saved'?'Meus favoritos':'Minha conta';
++function openDrawer(mode){if(!overlays.open){returnFocus=document.activeElement;overlays.showModal()}overlays.dataset.mode=mode;const title=document.getElementById('dialog-title');title.textContent=mode==='bag'?'Minha sacola':'Meus favoritos';
+@@ -829 +847,0 @@ if(mode==='saved'){dialogBody.innerHTML=saved.size?[...saved].map(id=>{const p=p
+-if(mode==='account'){dialogBody.innerHTML='<p>Na loja integrada, o acesso poderá ser feito com Google ou e-mail.</p><a class="account-link" href="#/conta">Explorar conta de demonstração</a><a class="account-link" href="#/pedidos">Meus pedidos</a><a class="account-link" href="#/atendimento">Fale conosco</a>';return}
+@@ -831,2 +849,2 @@ const cart=bagSummary(false);
+-const belowMinimum=cart.total<previewMinimumOrderCents;
+-const primary=belowMinimum?'<button type="button" class="bag-checkout" disabled>Finalizar compra</button>':'<a class="bag-checkout" href="#/checkout/cart">Finalizar compra</a>';
++const primary='<p class="bag-preview-note" id="bag-preview-note">Os itens desta prévia não são transferidos para a sacola da VTEX.</p>'+
++  '<a class="bag-checkout" href="'+vtexRoutes.checkout+'" aria-describedby="bag-preview-note">Abrir checkout da VTEX</a>';
+@@ -835 +853 @@ dialogBody.innerHTML=cart.rows?'<div class="bag-scroll">'+cart.rows+freeFreightM
+-  '<div class="bag-footer">'+subtotalMarkup(cart)+minimumOrderMessage(cart.total)+primary+'</div>':empty;
++  '<div class="bag-footer">'+subtotalMarkup(cart)+primary+'</div>':empty;
+@@ -859,6 +877 @@ function refreshBagAfterEdit() {
+-  if(routeParts().type==='checkout' && !overlays.open) renderCheckout();
+-  else openDrawer('bag');
+-}
+-function minimumOrderMessage(total){
+-  if(total>=previewMinimumOrderCents)return '';
+-  return '<p class="bag-minimum" role="status">Pedido mínimo de '+currency(previewMinimumOrderCents/100)+'. Faltam <strong>'+currency((previewMinimumOrderCents-total)/100)+'</strong>.</p>';
++  openDrawer('bag');
+@@ -881,4 +893,0 @@ overlays.addEventListener('close',()=>{
+-  if(routeParts().type==='checkout'){
+-    if(overlays.dataset.mode==='bag')renderCheckout();
+-    main.querySelector('h1')?.focus();
+-  }else {
+@@ -888 +896,0 @@ overlays.addEventListener('close',()=>{
+-  }
+@@ -904 +912,6 @@ if(d.line!==undefined||d.delete!==undefined){const i=Number(d.line??d.delete);if
 -function shopHeader(){head();document.getElementById('tools').innerHTML=[['account','Minha conta','user'],['saved','Favoritos','heart'],['bag','Sacola','bag']].map(([action,label,ico])=>'<button data-drawer="'+action+'" aria-label="'+label+'">'+glyph(ico)+'<span>'+label+'</span>'+(action==='bag'?'<b data-count>0</b>':'')+'</button>').join('');badges()}
 +function shopHeader(){
 +  head();
-+  document.querySelector('header .top a[href="#/pedidos"]')?.remove();
-+  document.getElementById('tools').innerHTML='<a class="header-account" aria-label="Minha conta" href="#/conta">'+glyph('user')+'<span>Minha conta</span></a>'+
++  document.getElementById('tools').innerHTML='<a class="header-account" aria-label="Minha conta" href="'+vtexRoutes.conta+'">'+glyph('user')+'<span>Minha conta</span></a>'+
 +    '<button data-drawer="bag" aria-label="Sacola">'+glyph('bag')+'<span>Sacola</span><b data-count>0</b></button>';
 +  badges();
 +}
