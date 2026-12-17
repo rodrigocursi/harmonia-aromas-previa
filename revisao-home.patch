@@ -363,15 +363,15 @@ index 7d295db..0000000
 -  };
 -}
 diff --git a/customer-care.js b/customer-care.js
-index f1b89aa..64adde8 100644
+index f1b89aa..9241780 100644
 --- a/customer-care.js
 +++ b/customer-care.js
 @@ -20 +20 @@ function newsletterForm(locationId){
 -  return '<form class="ha-news-form" data-news-form aria-describedby="news-status-'+locationId+'"><label>Seu e-mail<input name="email" type="email" required autocomplete="email" placeholder="voce@exemplo.com"></label><label class="news-consent"><input type="checkbox" required> Aceito receber novidades da Harmonia.</label>'+(privacy?go('pagina',privacy,'underlink'):'')+'<button type="submit" class="solid">Quero receber novidades</button><small id="news-status-'+locationId+'" role="status">O cadastro estará disponível na loja oficial.</small></form>';
 +  return '<form class="ha-news-form" data-news-form aria-describedby="news-status-'+locationId+'"><label>Seu e-mail<input name="email" type="email" required autocomplete="email" placeholder="voce@exemplo.com"></label><label class="news-consent"><input type="checkbox" required><span>Quero receber novidades da Harmonia'+(privacy?' e li a '+go('pagina',privacy,'underlink','Política de Privacidade'):'')+'.</span></label><button type="submit" class="solid">Quero receber novidades</button><small id="news-status-'+locationId+'" role="status"></small></form>';
-@@ -23 +22,0 @@ function setupCustomerCare(){
+@@ -23,5 +23,12 @@ function setupCustomerCare(){
 -  const head=document.querySelector('header .head');
-@@ -25,3 +24,13 @@ function setupCustomerCare(){
+-  const securityLink='<a class="verification-link" target="_blank" rel="noopener" href="https://compliance.vtex.com/?itemUid=53e1508c-665e-45a8-9ce0-03fdf9ae1efb"><img src="https://benoit.vtexassets.com/assets/vtex.file-manager-graphql/images/8dc1b74d-7ba8-4344-b2d6-6b1e78da45d4___2f55034a0110c03387e62f161239b8b1.png" width="55" height="52" alt="VTEX PCI"><span>Segurança</span></a>';
 -  if(head)head.insertAdjacentHTML('beforeend','<span class="checkout-verification">'+securityLink+'</span>');
 -  document.querySelector('.footer-inner > div:first-child')?.insertAdjacentHTML('beforeend','<div class="footer-contact"><h3>Fale com a Harmonia</h3><a href="mailto:contato@harmoniaromas.com.br">contato@harmoniaromas.com.br</a><a href="https://wa.me/5511916141500" target="_blank" rel="noopener">WhatsApp: (11) 91614-1500</a><span>Segunda a sexta, das 8h às 18h</span><h3>Redes sociais</h3><div class="footer-social"><a href="https://www.instagram.com/harmonia.aromas/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@harmoniaromas" target="_blank" rel="noopener">TikTok</a><a href="https://www.facebook.com/harmonia.aromers/" target="_blank" rel="noopener">Facebook</a></div><h3>Formas de pagamento</h3><span>Pix · Cartão · Boleto</span></div>');
 -  document.querySelector('footer .footer-credits > div')?.insertAdjacentHTML('afterbegin',securityLink);
@@ -387,8 +387,7 @@ index f1b89aa..64adde8 100644
 +  const methods=contact?.lastElementChild;
 +  if(methods?.tagName==='SPAN')methods.outerHTML='<div class="payment-marks"><span class="payment-card" style="background-position:-0px 0" role="img" aria-label="Visa"></span><span class="payment-card" style="background-position:-50px 0" role="img" aria-label="Mastercard"></span><span class="payment-card" style="background-position:-200px 0" role="img" aria-label="Elo"></span><span class="payment-card" style="background-position:-150px 0" role="img" aria-label="Diners Club"></span><span class="payment-card" style="background-position:-100px 0" role="img" aria-label="American Express"></span><span class="payment-card payment-symbol" role="img" aria-label="Pix" title="Pix"><svg aria-hidden="true" viewBox="0 0 24 24" fill="#198c7e"><path d="M5 6.4 10.4 1a2.3 2.3 0 0 1 3.2 0L19 6.4h-2.1c-.9 0-1.6.3-2.2.9L12 10 9.3 7.3a3 3 0 0 0-2.2-.9zM5 17.6h2.1c.9 0 1.6-.3 2.2-.9L12 14l2.7 2.7c.6.6 1.3.9 2.2.9H19L13.6 23a2.3 2.3 0 0 1-3.2 0zM3.3 8h3.8q.6 0 1.1.5l3.8 3.8 3.8-3.8q.5-.5 1.1-.5h3.8l2.4 2.4a2.3 2.3 0 0 1 0 3.2L20.7 16h-3.8q-.6 0-1.1-.5L12 11.7l-3.8 3.8q-.5.5-1.1.5H3.3L.9 13.6a2.3 2.3 0 0 1 0-3.2z"/></svg></span><span class="payment-card payment-symbol" role="img" aria-label="Boleto" title="Boleto"><svg aria-hidden="true" viewBox="0 0 34 18" stroke="#30231e"><path d="M2 2v14M6 2v14M11 2v14M17 2v14M22 2v14M28 2v14M32 2v14"/><path stroke-width="2.5" d="M8 2v14M14 2v14M19 2v14M25 2v14M30 2v14"/></svg></span></div>';
 +
-+  document.querySelector('.footer-contact')?.insertAdjacentHTML('beforeend','<h3>Segurança</h3>'+securityLink.replace('<span>Segurança</span>',''));
-@@ -57,12 +65,0 @@ document.addEventListener('submit',event=>{
+@@ -57,12 +63,0 @@ document.addEventListener('submit',event=>{
 -document.addEventListener('click',event=>{
 -  const tab=event.target.closest('[data-account-tab]');if(!tab)return;
 -  const sections=[
@@ -401,14 +400,35 @@ index f1b89aa..64adde8 100644
 -  const [label,message]=sections[Number(tab.dataset.accountTab)];
 -  main.querySelector('[data-account-panel]').innerHTML='<h2>'+label+'</h2>'+(label==='Favoritos'?'<button class="line-btn" type="button" data-drawer="saved">Ver meus favoritos</button>':'<p>'+message+'</p>');
 -});
-diff --git a/departments.1de9a93fff27a059.js b/departments.9a9e21422da201da.js
-similarity index 75%
+diff --git a/departments.1de9a93fff27a059.js b/departments.4f72724e25a5d104.js
 rename from departments.1de9a93fff27a059.js
-rename to departments.9a9e21422da201da.js
-index b1e84b0..2175d7a 100644
+rename to departments.4f72724e25a5d104.js
+index b1e84b0..35ecd59 100644
 --- a/departments.1de9a93fff27a059.js
-+++ b/departments.9a9e21422da201da.js
-@@ -155,0 +156,85 @@ function departmentProducts(id) {
++++ b/departments.4f72724e25a5d104.js
+@@ -84,0 +85,8 @@ function listingOffers(p,params) {
++function listingPrices(p,params) {
++  const options=variantOffers(p,params);
++  if(options.length) return options.map(o=>listingOfferPrice(p,o)).filter(v=>Number.isFinite(v)&&v>0);
++  // Uma seleção de cor/tamanho sem correspondência não deve herdar outro SKU.
++  if(availableOffers(p).length) return [];
++  const price=catalogPrice(p);
++  return price===null ? [] : [price];
++}
+@@ -86,2 +94,3 @@ function productPrice(p,params) {
+-  const os=listingOffers(p,params);
+-  return os.length?Math.min(...os.map(o=>listingOfferPrice(p,o))):NaN;
++  const range=priceSelection(params);
++  const prices=listingPrices(p,params).filter(value=>!range||inPriceRange(value,range));
++  return prices.length?Math.min(...prices):NaN;
+@@ -98,5 +107 @@ function catalogData(pool,params,branch) {
+-  for (const product of pool) {
+-    const options=variantOffers(product,params);
+-    const values=options.map(o=>listingOfferPrice(product,o));
+-    prices.set(product,values.filter(v=>Number.isFinite(v)&&v>0));
+-  }
++  for (const product of pool) prices.set(product,listingPrices(product,params));
+@@ -155,0 +161,85 @@ function departmentProducts(id) {
 +function listingCards(items,params){
 +  return items.map(p=>{
 +    const os=listingOffers(p,params);
@@ -494,17 +514,17 @@ index b1e84b0..2175d7a 100644
 +  update(minimum);
 +}
 +
-@@ -173 +258,2 @@ function renderListing(type,obj,params,menu,branch){
+@@ -173 +263,2 @@ function renderListing(type,obj,params,menu,branch){
 -  main.innerHTML='<div class="frame catalog-room">'+crumb([...ancestry,esc(title)])+catalogIntro(menu,obj,title)+(children.length?'<nav class="dept-children" aria-label="Categorias de '+esc(title)+'">'+children.map(c=>c.path?branchLink(c):'<a href="'+esc(slug('categoria',c))+'">'+esc(c.name)+'<small>'+catalogGroup(key(c.url)).length+'</small></a>').join('')+'</nav>':'')+'<div class="listing-tools"><strong aria-live="polite">'+countN(found.length)+'</strong><button data-mobile-filters type="button">Filtros'+(tags.length?' ('+tags.length+')':'')+'</button><label>Ordenar <select data-order>'+[['','Ordem da loja'],['low','Menor preço'],['high','Maior preço'],['az','Nome de A a Z']].map(([v,t])=>'<option value="'+v+'" '+(v===order?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div><div class="catalog-columns"><aside class="catalog-facets" aria-label="Filtros de produtos"><div class="facet-title"><h2>Filtros</h2><button data-filter-close aria-label="Fechar filtros">×</button></div><div data-filter-groups>'+filterGroups(facets,params,branch)+'</div><details data-group="price" class="facet-group price-facet" '+(bounds?'open':'hidden')+'><summary>Faixa de preço</summary><p class="muted">Filtro considera apenas produtos com preço disponível nesta prévia.</p><div data-price-facet></div></details><button class="facet-apply" type="button">Ver '+countN(found.length)+'</button></aside><section class="catalog-list" aria-label="Produtos">'+(tags.length?'<div class="active-facets">'+tags.join('')+'<a href="'+clear+'">Limpar filtros</a></div>':'')+(found.length?'<div class="grid">'+found.slice((page-1)*pageSize,page*pageSize).map(p=>{const os=listingOffers(p,params);const lowest=os.reduce((a,b)=>listingOfferPrice(p,a)<=listingOfferPrice(p,b)?a:b,os[0]);return card(p,lowest?.sku);}).join('')+'</div>':'<div class="catalog-empty"><h2>Nenhum produto nesta seleção</h2>'+(tags.length?'<a class="line-btn" href="'+clear+'">Limpar filtros e ver produtos</a>':'<a class="line-btn" href="#/catalogo">Ver catálogo</a>')+'</div>')+(nPages>1?'<nav class="paginator" aria-label="Paginação">'+(page>1?'<button class="line-btn" data-page="'+(page-1)+'">Anterior</button>':'')+'<span>Página '+page+' de '+nPages+'</span>'+(page<nPages?'<button class="line-btn" data-page="'+(page+1)+'">Próxima</button>':'')+'</nav>':'')+'</section></div></div>';
-+  main.innerHTML='<div class="frame catalog-room">'+crumb([...ancestry,esc(title)])+catalogIntro(menu,obj,title)+(children.length?'<nav class="dept-children" aria-label="Categorias de '+esc(title)+'">'+children.map(c=>c.path?branchLink(c):'<a href="'+esc(slug('categoria',c))+'">'+esc(c.name)+'<small>'+catalogGroup(key(c.url)).length+'</small></a>').join('')+'</nav>':'')+'<div class="listing-tools"><strong aria-live="polite">'+countN(found.length)+'</strong><button data-mobile-filters type="button">Filtros'+(tags.length?' ('+tags.length+')':'')+'</button><label>Ordenar <select data-order>'+[['','Ordem da loja'],['low','Menor preço'],['high','Maior preço'],['az','Nome de A a Z']].map(([v,t])=>'<option value="'+v+'" '+(v===order?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div><div class="catalog-columns"><aside class="catalog-facets" aria-label="Filtros de produtos"><div class="facet-title"><h2>Filtros</h2><button data-filter-close aria-label="Fechar filtros">×</button></div><button type="button" data-clear-draft hidden>Limpar filtros</button><div data-filter-groups>'+filterGroups(facets,params,branch)+'</div><details data-group="price" class="facet-group price-facet" '+(bounds?'open':'hidden')+'><summary>Faixa de preço</summary><p class="muted">Filtro considera apenas produtos com preço disponível nesta prévia.</p><div data-price-facet></div></details><button class="facet-apply" type="button">Ver '+countN(found.length)+'</button></aside><section class="catalog-list" aria-label="Produtos">'+(tags.length?'<div class="active-facets">'+tags.join('')+'<a href="'+clear+'">Limpar filtros</a></div>':'')+(found.length?'<div class="grid" id="listing-products">'+listingCards(found.slice(0,page*pageSize),params)+'</div>':'<div class="catalog-empty"><h2>Nenhum produto nesta seleção</h2>'+(tags.length?'<a class="line-btn" href="'+clear+'">Limpar filtros e ver produtos</a>':'<a class="line-btn" href="#/catalogo">Ver catálogo</a>')+'</div>')+(nPages>1?'<div class="listing-progress"><span role="status" data-listing-count>'+listingProgress(page*pageSize,found.length)+'</span>'+(page<nPages?'<button class="line-btn" type="button" aria-controls="listing-products" data-show-more>Mostrar mais</button>':'')+'</div>':'')+'</section></div></div>';
++  main.innerHTML='<div class="frame catalog-room">'+crumb([...ancestry,esc(title)])+catalogIntro(menu,obj,title)+(children.length?'<nav class="dept-children" aria-label="Categorias de '+esc(title)+'">'+children.map(c=>c.path?branchLink(c):'<a href="'+esc(slug('categoria',c))+'">'+esc(c.name)+'<small>'+catalogGroup(key(c.url)).length+'</small></a>').join('')+'</nav>':'')+'<div class="listing-tools"><strong aria-live="polite">'+countN(found.length)+'</strong><button data-mobile-filters type="button">Filtros'+(tags.length?' ('+tags.length+')':'')+'</button><label>Ordenar <select data-order>'+[['','Ordem da loja'],['low','Menor preço'],['high','Maior preço'],['az','Nome de A a Z']].map(([v,t])=>'<option value="'+v+'" '+(v===order?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div><div class="catalog-columns"><aside class="catalog-facets" aria-label="Filtros de produtos"><div class="facet-title"><h2>Filtros</h2><button data-filter-close aria-label="Fechar filtros">×</button></div><button type="button" data-clear-draft hidden>Limpar filtros</button><div data-filter-groups>'+filterGroups(facets,params,branch)+'</div><details data-group="price" class="facet-group price-facet" '+(bounds?'open':'hidden')+'><summary>Faixa de preço</summary><div data-price-facet></div></details><button class="facet-apply" type="button">Ver '+countN(found.length)+'</button></aside><section class="catalog-list" aria-label="Produtos">'+(tags.length?'<div class="active-facets">'+tags.join('')+'<a href="'+clear+'">Limpar filtros</a></div>':'')+(found.length?'<div class="grid" id="listing-products">'+listingCards(found.slice(0,page*pageSize),params)+'</div>':'<div class="catalog-empty"><h2>Nenhum produto nesta seleção</h2>'+(tags.length?'<a class="line-btn" href="'+clear+'">Limpar filtros e ver produtos</a>':'<a class="line-btn" href="#/catalogo">Ver catálogo</a>')+'</div>')+(nPages>1?'<div class="listing-progress"><span role="status" data-listing-count>'+listingProgress(page*pageSize,found.length)+'</span>'+(page<nPages?'<button class="line-btn" type="button" aria-controls="listing-products" data-show-more>Mostrar mais</button>':'')+'</div>':'')+'</section></div></div>';
 +  wireListingProgress(found,params,page);
-@@ -176 +262 @@ function renderListing(type,obj,params,menu,branch){
+@@ -176 +267 @@ function renderListing(type,obj,params,menu,branch){
 -let facetFocus, savedGroups, listingPath='';
 +let facetFocus, priceFocus, savedGroups, listingPath='';
-@@ -180 +266 @@ function wireListing(pool,params,branch,bounds){
+@@ -180 +271 @@ function wireListing(pool,params,branch,bounds){
 -  if(listingPath===route&&savedGroups)side.querySelectorAll('[data-group]').forEach(g=>g.open=savedGroups.has(g.dataset.group));else {savedGroups=null;facetFocus=null;}
 +  if(listingPath===route&&savedGroups)side.querySelectorAll('[data-group]').forEach(g=>g.open=savedGroups.has(g.dataset.group));else {savedGroups=null;facetFocus=null;priceFocus=null;}
-@@ -186,0 +273,11 @@ function wireListing(pool,params,branch,bounds){
+@@ -186,0 +278,11 @@ function wireListing(pool,params,branch,bounds){
 +  const clearDraft=side.querySelector('[data-clear-draft]');
 +  function updateDraft(data){
 +    clearDraft.hidden=!Object.keys(filterNames).some(name=>draft.has(name));
@@ -516,12 +536,12 @@ index b1e84b0..2175d7a 100644
 +    updateCheckboxes(data);mountPrice(data.bounds);updateDraft(data);
 +    side.querySelector('[data-filter-close]').focus({preventScroll:true});
 +  };
-@@ -189 +286 @@ function wireListing(pool,params,branch,bounds){
+@@ -189 +291 @@ function wireListing(pool,params,branch,bounds){
 -    window.harmoniaPriceFacet.mount(side.querySelector('[data-price-facet]'),bounds,value=>{
 +    mountListingRange(side.querySelector('[data-price-facet]'),bounds,(value,control)=>{
-@@ -197 +293,0 @@ function wireListing(pool,params,branch,bounds){
+@@ -197 +298,0 @@ function wireListing(pool,params,branch,bounds){
 -        // Keep the native inputs mounted while the shopper tabs to the next field.
-@@ -199,2 +295,5 @@ function wireListing(pool,params,branch,bounds){
+@@ -199,2 +300,5 @@ function wireListing(pool,params,branch,bounds){
 -        updateCheckboxes(data);apply.textContent='Ver '+countN(data.found.length);
 -      }else navigate(draft);
 +        updateCheckboxes(data);updateDraft(data);
@@ -529,27 +549,49 @@ index b1e84b0..2175d7a 100644
 +        if(control===document.activeElement)priceFocus=control.dataset.fsSliderThumb;
 +        navigate(draft);
 +      }
-@@ -210 +309 @@ function wireListing(pool,params,branch,bounds){
+@@ -210 +314 @@ function wireListing(pool,params,branch,bounds){
 -    apply.textContent='Ver '+countN(catalogData(pool,params,branch).found.length);
 +    updateDraft(catalogData(pool,params,branch));
-@@ -223 +322 @@ function wireListing(pool,params,branch,bounds){
+@@ -223 +327 @@ function wireListing(pool,params,branch,bounds){
 -    if(modal?.open){const data=catalogData(pool,draft,branch);updateCheckboxes(data);mountPrice(data.bounds);apply.textContent='Ver '+countN(data.found.length);restore();}
 +    if(modal?.open){const data=catalogData(pool,draft,branch);updateCheckboxes(data);mountPrice(data.bounds);updateDraft(data);restore();}
-@@ -229 +327,0 @@ function wireListing(pool,params,branch,bounds){
+@@ -229 +332,0 @@ function wireListing(pool,params,branch,bounds){
 -  main.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>setParam('p',b.dataset.page));
-@@ -231,0 +330,4 @@ function wireListing(pool,params,branch,bounds){
+@@ -231,0 +335,4 @@ function wireListing(pool,params,branch,bounds){
 +  if(priceFocus){
 +    side.querySelector('[data-fs-slider-thumb="'+priceFocus+'"]')?.focus({preventScroll:true});
 +    priceFocus=null;
 +  }
-@@ -236 +338 @@ function departmentDirectory(){
+@@ -236 +343 @@ function departmentDirectory(){
 -  main.innerHTML='<div class="frame catalog-room">'+crumb(['Departamentos'])+'<h1 class="plp-title">Departamentos</h1><div class="directory-tiles">'+menus.map(m=>'<a href="'+departmentUrl(m.id)+'"><img src="'+esc(images[departmentContent[m.id].photo])+'" alt=""><div><h2>'+esc(m.name)+'</h2><p>'+esc(departmentContent[m.id].intro)+'</p></div></a>').join('')+'</div><h2 class="all-title">Índice de categorias</h2><div class="directory">'+commercialTree.map(treeDirectory).join('')+'</div>'+(brands.length?'<h2 class="all-title">Marcas</h2><div class="chips">'+brands.map(b=>go('marca',b,'chip')).join('')+'</div>':'')+'</div>';
 +  main.innerHTML='<div class="frame catalog-room">'+crumb(['Departamentos'])+'<h1 class="plp-title">Departamentos</h1><div class="directory-tiles">'+menus.map(m=>'<a href="'+departmentUrl(m.id)+'"><img src="'+esc(images[departmentContent[m.id].photo])+'" alt=""><div><h2>'+esc(m.name)+'</h2><p>'+esc(departmentContent[m.id].intro)+'</p></div></a>').join('')+'</div></div>';
 diff --git a/departments.js b/departments.js
-index b1e84b0..2175d7a 100644
+index b1e84b0..35ecd59 100644
 --- a/departments.js
 +++ b/departments.js
-@@ -155,0 +156,85 @@ function departmentProducts(id) {
+@@ -84,0 +85,8 @@ function listingOffers(p,params) {
++function listingPrices(p,params) {
++  const options=variantOffers(p,params);
++  if(options.length) return options.map(o=>listingOfferPrice(p,o)).filter(v=>Number.isFinite(v)&&v>0);
++  // Uma seleção de cor/tamanho sem correspondência não deve herdar outro SKU.
++  if(availableOffers(p).length) return [];
++  const price=catalogPrice(p);
++  return price===null ? [] : [price];
++}
+@@ -86,2 +94,3 @@ function productPrice(p,params) {
+-  const os=listingOffers(p,params);
+-  return os.length?Math.min(...os.map(o=>listingOfferPrice(p,o))):NaN;
++  const range=priceSelection(params);
++  const prices=listingPrices(p,params).filter(value=>!range||inPriceRange(value,range));
++  return prices.length?Math.min(...prices):NaN;
+@@ -98,5 +107 @@ function catalogData(pool,params,branch) {
+-  for (const product of pool) {
+-    const options=variantOffers(product,params);
+-    const values=options.map(o=>listingOfferPrice(product,o));
+-    prices.set(product,values.filter(v=>Number.isFinite(v)&&v>0));
+-  }
++  for (const product of pool) prices.set(product,listingPrices(product,params));
+@@ -155,0 +161,85 @@ function departmentProducts(id) {
 +function listingCards(items,params){
 +  return items.map(p=>{
 +    const os=listingOffers(p,params);
@@ -635,17 +677,17 @@ index b1e84b0..2175d7a 100644
 +  update(minimum);
 +}
 +
-@@ -173 +258,2 @@ function renderListing(type,obj,params,menu,branch){
+@@ -173 +263,2 @@ function renderListing(type,obj,params,menu,branch){
 -  main.innerHTML='<div class="frame catalog-room">'+crumb([...ancestry,esc(title)])+catalogIntro(menu,obj,title)+(children.length?'<nav class="dept-children" aria-label="Categorias de '+esc(title)+'">'+children.map(c=>c.path?branchLink(c):'<a href="'+esc(slug('categoria',c))+'">'+esc(c.name)+'<small>'+catalogGroup(key(c.url)).length+'</small></a>').join('')+'</nav>':'')+'<div class="listing-tools"><strong aria-live="polite">'+countN(found.length)+'</strong><button data-mobile-filters type="button">Filtros'+(tags.length?' ('+tags.length+')':'')+'</button><label>Ordenar <select data-order>'+[['','Ordem da loja'],['low','Menor preço'],['high','Maior preço'],['az','Nome de A a Z']].map(([v,t])=>'<option value="'+v+'" '+(v===order?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div><div class="catalog-columns"><aside class="catalog-facets" aria-label="Filtros de produtos"><div class="facet-title"><h2>Filtros</h2><button data-filter-close aria-label="Fechar filtros">×</button></div><div data-filter-groups>'+filterGroups(facets,params,branch)+'</div><details data-group="price" class="facet-group price-facet" '+(bounds?'open':'hidden')+'><summary>Faixa de preço</summary><p class="muted">Filtro considera apenas produtos com preço disponível nesta prévia.</p><div data-price-facet></div></details><button class="facet-apply" type="button">Ver '+countN(found.length)+'</button></aside><section class="catalog-list" aria-label="Produtos">'+(tags.length?'<div class="active-facets">'+tags.join('')+'<a href="'+clear+'">Limpar filtros</a></div>':'')+(found.length?'<div class="grid">'+found.slice((page-1)*pageSize,page*pageSize).map(p=>{const os=listingOffers(p,params);const lowest=os.reduce((a,b)=>listingOfferPrice(p,a)<=listingOfferPrice(p,b)?a:b,os[0]);return card(p,lowest?.sku);}).join('')+'</div>':'<div class="catalog-empty"><h2>Nenhum produto nesta seleção</h2>'+(tags.length?'<a class="line-btn" href="'+clear+'">Limpar filtros e ver produtos</a>':'<a class="line-btn" href="#/catalogo">Ver catálogo</a>')+'</div>')+(nPages>1?'<nav class="paginator" aria-label="Paginação">'+(page>1?'<button class="line-btn" data-page="'+(page-1)+'">Anterior</button>':'')+'<span>Página '+page+' de '+nPages+'</span>'+(page<nPages?'<button class="line-btn" data-page="'+(page+1)+'">Próxima</button>':'')+'</nav>':'')+'</section></div></div>';
-+  main.innerHTML='<div class="frame catalog-room">'+crumb([...ancestry,esc(title)])+catalogIntro(menu,obj,title)+(children.length?'<nav class="dept-children" aria-label="Categorias de '+esc(title)+'">'+children.map(c=>c.path?branchLink(c):'<a href="'+esc(slug('categoria',c))+'">'+esc(c.name)+'<small>'+catalogGroup(key(c.url)).length+'</small></a>').join('')+'</nav>':'')+'<div class="listing-tools"><strong aria-live="polite">'+countN(found.length)+'</strong><button data-mobile-filters type="button">Filtros'+(tags.length?' ('+tags.length+')':'')+'</button><label>Ordenar <select data-order>'+[['','Ordem da loja'],['low','Menor preço'],['high','Maior preço'],['az','Nome de A a Z']].map(([v,t])=>'<option value="'+v+'" '+(v===order?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div><div class="catalog-columns"><aside class="catalog-facets" aria-label="Filtros de produtos"><div class="facet-title"><h2>Filtros</h2><button data-filter-close aria-label="Fechar filtros">×</button></div><button type="button" data-clear-draft hidden>Limpar filtros</button><div data-filter-groups>'+filterGroups(facets,params,branch)+'</div><details data-group="price" class="facet-group price-facet" '+(bounds?'open':'hidden')+'><summary>Faixa de preço</summary><p class="muted">Filtro considera apenas produtos com preço disponível nesta prévia.</p><div data-price-facet></div></details><button class="facet-apply" type="button">Ver '+countN(found.length)+'</button></aside><section class="catalog-list" aria-label="Produtos">'+(tags.length?'<div class="active-facets">'+tags.join('')+'<a href="'+clear+'">Limpar filtros</a></div>':'')+(found.length?'<div class="grid" id="listing-products">'+listingCards(found.slice(0,page*pageSize),params)+'</div>':'<div class="catalog-empty"><h2>Nenhum produto nesta seleção</h2>'+(tags.length?'<a class="line-btn" href="'+clear+'">Limpar filtros e ver produtos</a>':'<a class="line-btn" href="#/catalogo">Ver catálogo</a>')+'</div>')+(nPages>1?'<div class="listing-progress"><span role="status" data-listing-count>'+listingProgress(page*pageSize,found.length)+'</span>'+(page<nPages?'<button class="line-btn" type="button" aria-controls="listing-products" data-show-more>Mostrar mais</button>':'')+'</div>':'')+'</section></div></div>';
++  main.innerHTML='<div class="frame catalog-room">'+crumb([...ancestry,esc(title)])+catalogIntro(menu,obj,title)+(children.length?'<nav class="dept-children" aria-label="Categorias de '+esc(title)+'">'+children.map(c=>c.path?branchLink(c):'<a href="'+esc(slug('categoria',c))+'">'+esc(c.name)+'<small>'+catalogGroup(key(c.url)).length+'</small></a>').join('')+'</nav>':'')+'<div class="listing-tools"><strong aria-live="polite">'+countN(found.length)+'</strong><button data-mobile-filters type="button">Filtros'+(tags.length?' ('+tags.length+')':'')+'</button><label>Ordenar <select data-order>'+[['','Ordem da loja'],['low','Menor preço'],['high','Maior preço'],['az','Nome de A a Z']].map(([v,t])=>'<option value="'+v+'" '+(v===order?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div><div class="catalog-columns"><aside class="catalog-facets" aria-label="Filtros de produtos"><div class="facet-title"><h2>Filtros</h2><button data-filter-close aria-label="Fechar filtros">×</button></div><button type="button" data-clear-draft hidden>Limpar filtros</button><div data-filter-groups>'+filterGroups(facets,params,branch)+'</div><details data-group="price" class="facet-group price-facet" '+(bounds?'open':'hidden')+'><summary>Faixa de preço</summary><div data-price-facet></div></details><button class="facet-apply" type="button">Ver '+countN(found.length)+'</button></aside><section class="catalog-list" aria-label="Produtos">'+(tags.length?'<div class="active-facets">'+tags.join('')+'<a href="'+clear+'">Limpar filtros</a></div>':'')+(found.length?'<div class="grid" id="listing-products">'+listingCards(found.slice(0,page*pageSize),params)+'</div>':'<div class="catalog-empty"><h2>Nenhum produto nesta seleção</h2>'+(tags.length?'<a class="line-btn" href="'+clear+'">Limpar filtros e ver produtos</a>':'<a class="line-btn" href="#/catalogo">Ver catálogo</a>')+'</div>')+(nPages>1?'<div class="listing-progress"><span role="status" data-listing-count>'+listingProgress(page*pageSize,found.length)+'</span>'+(page<nPages?'<button class="line-btn" type="button" aria-controls="listing-products" data-show-more>Mostrar mais</button>':'')+'</div>':'')+'</section></div></div>';
 +  wireListingProgress(found,params,page);
-@@ -176 +262 @@ function renderListing(type,obj,params,menu,branch){
+@@ -176 +267 @@ function renderListing(type,obj,params,menu,branch){
 -let facetFocus, savedGroups, listingPath='';
 +let facetFocus, priceFocus, savedGroups, listingPath='';
-@@ -180 +266 @@ function wireListing(pool,params,branch,bounds){
+@@ -180 +271 @@ function wireListing(pool,params,branch,bounds){
 -  if(listingPath===route&&savedGroups)side.querySelectorAll('[data-group]').forEach(g=>g.open=savedGroups.has(g.dataset.group));else {savedGroups=null;facetFocus=null;}
 +  if(listingPath===route&&savedGroups)side.querySelectorAll('[data-group]').forEach(g=>g.open=savedGroups.has(g.dataset.group));else {savedGroups=null;facetFocus=null;priceFocus=null;}
-@@ -186,0 +273,11 @@ function wireListing(pool,params,branch,bounds){
+@@ -186,0 +278,11 @@ function wireListing(pool,params,branch,bounds){
 +  const clearDraft=side.querySelector('[data-clear-draft]');
 +  function updateDraft(data){
 +    clearDraft.hidden=!Object.keys(filterNames).some(name=>draft.has(name));
@@ -657,12 +699,12 @@ index b1e84b0..2175d7a 100644
 +    updateCheckboxes(data);mountPrice(data.bounds);updateDraft(data);
 +    side.querySelector('[data-filter-close]').focus({preventScroll:true});
 +  };
-@@ -189 +286 @@ function wireListing(pool,params,branch,bounds){
+@@ -189 +291 @@ function wireListing(pool,params,branch,bounds){
 -    window.harmoniaPriceFacet.mount(side.querySelector('[data-price-facet]'),bounds,value=>{
 +    mountListingRange(side.querySelector('[data-price-facet]'),bounds,(value,control)=>{
-@@ -197 +293,0 @@ function wireListing(pool,params,branch,bounds){
+@@ -197 +298,0 @@ function wireListing(pool,params,branch,bounds){
 -        // Keep the native inputs mounted while the shopper tabs to the next field.
-@@ -199,2 +295,5 @@ function wireListing(pool,params,branch,bounds){
+@@ -199,2 +300,5 @@ function wireListing(pool,params,branch,bounds){
 -        updateCheckboxes(data);apply.textContent='Ver '+countN(data.found.length);
 -      }else navigate(draft);
 +        updateCheckboxes(data);updateDraft(data);
@@ -670,27 +712,38 @@ index b1e84b0..2175d7a 100644
 +        if(control===document.activeElement)priceFocus=control.dataset.fsSliderThumb;
 +        navigate(draft);
 +      }
-@@ -210 +309 @@ function wireListing(pool,params,branch,bounds){
+@@ -210 +314 @@ function wireListing(pool,params,branch,bounds){
 -    apply.textContent='Ver '+countN(catalogData(pool,params,branch).found.length);
 +    updateDraft(catalogData(pool,params,branch));
-@@ -223 +322 @@ function wireListing(pool,params,branch,bounds){
+@@ -223 +327 @@ function wireListing(pool,params,branch,bounds){
 -    if(modal?.open){const data=catalogData(pool,draft,branch);updateCheckboxes(data);mountPrice(data.bounds);apply.textContent='Ver '+countN(data.found.length);restore();}
 +    if(modal?.open){const data=catalogData(pool,draft,branch);updateCheckboxes(data);mountPrice(data.bounds);updateDraft(data);restore();}
-@@ -229 +327,0 @@ function wireListing(pool,params,branch,bounds){
+@@ -229 +332,0 @@ function wireListing(pool,params,branch,bounds){
 -  main.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>setParam('p',b.dataset.page));
-@@ -231,0 +330,4 @@ function wireListing(pool,params,branch,bounds){
+@@ -231,0 +335,4 @@ function wireListing(pool,params,branch,bounds){
 +  if(priceFocus){
 +    side.querySelector('[data-fs-slider-thumb="'+priceFocus+'"]')?.focus({preventScroll:true});
 +    priceFocus=null;
 +  }
-@@ -236 +338 @@ function departmentDirectory(){
+@@ -236 +343 @@ function departmentDirectory(){
 -  main.innerHTML='<div class="frame catalog-room">'+crumb(['Departamentos'])+'<h1 class="plp-title">Departamentos</h1><div class="directory-tiles">'+menus.map(m=>'<a href="'+departmentUrl(m.id)+'"><img src="'+esc(images[departmentContent[m.id].photo])+'" alt=""><div><h2>'+esc(m.name)+'</h2><p>'+esc(departmentContent[m.id].intro)+'</p></div></a>').join('')+'</div><h2 class="all-title">Índice de categorias</h2><div class="directory">'+commercialTree.map(treeDirectory).join('')+'</div>'+(brands.length?'<h2 class="all-title">Marcas</h2><div class="chips">'+brands.map(b=>go('marca',b,'chip')).join('')+'</div>':'')+'</div>';
 +  main.innerHTML='<div class="frame catalog-room">'+crumb(['Departamentos'])+'<h1 class="plp-title">Departamentos</h1><div class="directory-tiles">'+menus.map(m=>'<a href="'+departmentUrl(m.id)+'"><img src="'+esc(images[departmentContent[m.id].photo])+'" alt=""><div><h2>'+esc(m.name)+'</h2><p>'+esc(departmentContent[m.id].intro)+'</p></div></a>').join('')+'</div></div>';
 diff --git a/edition.css b/edition.css
-index 56d9de5..dd76b13 100644
+index 56d9de5..a4e9b98 100644
 --- a/edition.css
 +++ b/edition.css
-@@ -357,0 +358,128 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
+@@ -12 +12 @@
+-.shop-heading h2{letter-spacing:-.045em}.retail-card{border-radius:0;border-color:#d9ccbd}.retail-card .retail-picture{border-bottom:1px solid #dfd1c2}.retail-card .retail-amount strong,.retail-card .retail-price>strong{font-size:clamp(1.4rem,1.9vw,2.1rem);font-weight:750;letter-spacing:-.055em;color:#462a21}.retail-price .retail-amount span{font-weight:650;color:#543a26}.retail-card .retail-buy button,.kit-summary .pf-add,.pf-buy .pf-add{background:#3e2b21;color:#fff9ed}.retail-card .retail-buy button:hover,.kit-summary .pf-add:hover,.pf-buy .pf-add:hover{background:#664535}.retail-card .retail-category{color:#785638}.retail-card .retail-price del{color:#756657}.retail-card .retail-info{padding-top:14px}.retail-card .retail-buy a{border-color:#ad9277}.shelf-controls nav button[aria-pressed=true]{background:#3a2e27;color:#fff7e9}
++.shop-heading h2{letter-spacing:-.045em}.retail-card{border-radius:0;border-color:#d9ccbd}.retail-card .retail-picture{border-bottom:1px solid #dfd1c2}.retail-card .retail-amount strong{font-weight:700;letter-spacing:-.035em;color:#462a21}.retail-price .retail-amount span{font-weight:650;color:#543a26}.retail-card .retail-buy button,.kit-summary .pf-add,.pf-buy .pf-add{background:#3e2b21;color:#fff9ed}.retail-card .retail-buy button:hover,.kit-summary .pf-add:hover,.pf-buy .pf-add:hover{background:#664535}.retail-card .retail-category{color:#785638}.retail-card .retail-price del{color:#756657}.retail-card .retail-info{padding-top:14px}.retail-card .retail-buy a{border-color:#ad9277}.shelf-controls nav button[aria-pressed=true]{background:#3a2e27;color:#fff7e9}
+@@ -17 +17 @@
+-@media(max-width:760px){.flagship .flagship-inner{padding:24px 16px;align-self:stretch;flex-direction:column;align-items:flex-start;gap:22px}.ha-home .flagship{min-height:345px;aspect-ratio:auto}.flagship .bottle-copy h1{font-size:clamp(2.15rem,8.6vw,3.5rem)}.flagship .bottle-copy p{max-width:20ch}.flagship .flagship-product{align-self:flex-end;min-width:0;padding:6px 11px;grid-template-columns:auto auto;align-items:baseline;gap:0 10px}.flagship-product strong{font-size:1.5rem}.flagship-product>span,.flagship-product small{display:none}.flagship-product u{grid-column:1/-1}.ha-home .flagship>img{object-position:72% center}.edition-offer .cover-offer{grid-template-columns:30% 1fr;min-height:130px}.edition-offer .cover-offer-copy{padding:11px}.edition-offer .cover-offer-copy h2{font-size:1.65rem}.retail-card .retail-amount strong,.retail-card .retail-price>strong{font-size:1.43rem}.reader-layout{grid-template-columns:1fr}.reader-cover.with-image,.plp-category{grid-template-columns:1.55fr .75fr}.reader-cover.with-image img{min-height:100%}.reader-cover h1{font-size:2.5rem}.reader-cover>div{padding:18px 15px}.guide-entries{gap:14px}.reader-body .copy,.reader-body li{font-size:1rem}.pf-directory>label{padding:10px}.brand-banner>img{object-position:70% center}.brand-banner h2{font-size:clamp(2.5rem,8.5vw,3.9rem)}}
++@media(max-width:760px){.flagship .flagship-inner{padding:24px 16px;align-self:stretch;flex-direction:column;align-items:flex-start;gap:22px}.ha-home .flagship{min-height:345px;aspect-ratio:auto}.flagship .bottle-copy h1{font-size:clamp(2.15rem,8.6vw,3.5rem)}.flagship .bottle-copy p{max-width:20ch}.flagship .flagship-product{align-self:flex-end;min-width:0;padding:6px 11px;grid-template-columns:auto auto;align-items:baseline;gap:0 10px}.flagship-product strong{font-size:1.5rem}.flagship-product>span,.flagship-product small{display:none}.flagship-product u{grid-column:1/-1}.ha-home .flagship>img{object-position:72% center}.edition-offer .cover-offer{grid-template-columns:30% 1fr;min-height:130px}.edition-offer .cover-offer-copy{padding:11px}.edition-offer .cover-offer-copy h2{font-size:1.65rem}.reader-layout{grid-template-columns:1fr}.reader-cover.with-image,.plp-category{grid-template-columns:1.55fr .75fr}.reader-cover.with-image img{min-height:100%}.reader-cover h1{font-size:2.5rem}.reader-cover>div{padding:18px 15px}.guide-entries{gap:14px}.reader-body .copy,.reader-body li{font-size:1rem}.pf-directory>label{padding:10px}.brand-banner>img{object-position:70% center}.brand-banner h2{font-size:clamp(2.5rem,8.5vw,3.9rem)}}
+@@ -355 +355 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
+-.footer-contact{display:grid;gap:7px;margin-top:22px;font-size:.82rem}.footer-contact h3{margin:0;font-size:.9rem}.footer-contact a{text-decoration:underline;text-underline-offset:3px}.verification-link{display:inline-flex;align-items:center;gap:8px}.verification-link span{max-width:120px;font-size:.7rem;line-height:1.25}.kit-track .retail-card{scroll-snap-align:start}.guide-links>p{font-size:.82rem;color:#756657;margin:10px 0}
++.footer-contact{display:grid;gap:7px;margin-top:22px;font-size:.82rem}.footer-contact h3{margin:0;font-size:.9rem}.footer-contact a{text-decoration:underline;text-underline-offset:3px}.kit-track .retail-card{scroll-snap-align:start}.guide-links>p{font-size:.82rem;color:#756657;margin:10px 0}
+@@ -357 +357,167 @@ select:not([multiple]):not([size]):not(.pf-native-hidden) {
+-.footer-contact h3:not(:first-child){margin-top:8px}.footer-social{display:flex;flex-wrap:wrap;gap:6px 12px}.verification-link img{object-fit:contain}.verification-link span{text-transform:uppercase;letter-spacing:.04em}
++.footer-contact h3:not(:first-child){margin-top:8px}.footer-social{display:flex;flex-wrap:wrap;gap:6px 12px}
 +
 +.shelf-track,.kit-track{align-items:stretch}
 +.shelf-track .retail-card,.kit-track .retail-card{display:flex;flex-direction:column;align-self:stretch}
@@ -701,8 +754,8 @@ index 56d9de5..dd76b13 100644
 +.creation-actions,.payment-marks{flex-wrap:wrap}
 +.creation-actions .light-action{font:inherit;font-weight:650;cursor:pointer}
 +.project-band{scroll-margin-block-start:8rem}
-+.footer-contact .verification-link{justify-self:start}
-+.footer-contact .verification-link span{text-transform:none;letter-spacing:normal}
++
++
 +.footer-social svg{width:22px;height:22px}
 +.payment-marks img{height:22px;width:auto;background:white;border-radius:3px}
 +.payment-card{display:inline-block;width:42px;height:22px;border-radius:3px;background-color:white;background-image:url('https://cdn.awsli.com.br/production/static/loja/estrutura/v1/img/bandeiras/icone-pagamento.png?v7');background-repeat:no-repeat}
@@ -740,7 +793,7 @@ index 56d9de5..dd76b13 100644
 +  }
 +  .retail-info > .retail-price > .price-kind { grid-row:1; }
 +  .retail-info > .retail-price > del { grid-row:2; }
-+  .retail-info > .retail-price > :is(.retail-amount,strong) { grid-row:3; }
++  .retail-info > .retail-price > :is(.retail-amount,.stock-note:not(small)) { grid-row:3; }
 +  .retail-info > .retail-price > .payment-terms { grid-row:4; }
 +  .retail-info > .retail-buy { grid-row:9; align-self:end; }
 +}
@@ -749,9 +802,6 @@ index 56d9de5..dd76b13 100644
 +
 +/* Ficha do produto: separa o preço dos cartões do preço principal. */
 +.pf .pf-find-cep{display:inline-block;margin-top:9px;font-size:.875rem}
-+.pf .pf-related .retail-price .retail-amount strong{font-size:clamp(1.2rem,1.95vw,1.85rem);white-space:nowrap}
-+.pf .pf-related .retail-price :is(del,small){font-size:.8rem;overflow-wrap:anywhere}
-+.pf .pf-related .retail-price>strong{font-size:1rem;line-height:1.3;overflow-wrap:anywhere}
 +.pf .pf-related .retail-amount,.pf .pf-bundle :is(.pf-bundle-list,.pf-bundle-summary,label,select){min-width:0}
 +.pf .pf-bundle-item label span:last-child{overflow-wrap:anywhere}
 +.pf .pf-bundle-item>div{min-width:0;max-width:100%}
@@ -766,10 +816,6 @@ index 56d9de5..dd76b13 100644
 +@media (max-width:980px){
 +  .pf .pf-bundle-item{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 +  .pf .pf-bundle-item>div{margin:0;justify-content:space-between;padding-inline-start:24px}
-+}
-+@media (max-width:480px){
-+  .pf .pf-related .retail-price .retail-amount strong{font-size:clamp(1rem,5vw,1.25rem)}
-+  .pf .pf-related .retail-price :is(del,small){font-size:.75rem}
 +}
 +
 +/* PLP: exibir somente a seleção atual, sem deslocar os preços ou repetir campos. */
@@ -796,7 +842,7 @@ index 56d9de5..dd76b13 100644
 +.footer-contact .footer-social{gap:8px}
 +.footer-contact .footer-social a{justify-content:center;width:36px;height:36px;border:1px solid #99887e;border-radius:50%;color:inherit}
 +.footer-contact .footer-social a:is(:hover,:focus-visible){background:#f3dfbe;color:#30231e}
-+.footer-contact .verification-link{margin:0}
++
 +.ha-news-form [role=status]:empty{display:none}
 +.ha-news-form [role=status]{grid-column:1/-1}
 +.ha-news .news-consent{align-self:center}
@@ -819,6 +865,51 @@ index 56d9de5..dd76b13 100644
 +.bag-coupon-form input{flex:1;min-width:0;border:1px solid #b8a595;padding:10px;font:inherit}
 +.bag-coupon-form button{background:var(--wine);color:#fff;padding:10px;font-weight:600}
 +.bag-coupon-form small{display:block;font-size:.85rem;line-height:1.4}
++
++/* Mesma hierarquia de preço em vitrines, categorias, kits e produtos relacionados. */
++.retail-card .retail-title,
++.retail-card .retail-description {
++  display:-webkit-box;
++  -webkit-box-orient:vertical;
++  overflow:hidden;
++  overflow-wrap:anywhere;
++}
++.retail-card .retail-title { font-size:.9375rem; line-height:1.35; letter-spacing:-.015em; -webkit-line-clamp:3; }
++.retail-card .retail-description { font-size:.8125rem; line-height:1.4; -webkit-line-clamp:2; }
++.retail-card .retail-info > .retail-price { padding-block-start:8px; }
++.retail-card .retail-price .retail-amount { gap:2px 5px; min-width:0; }
++.retail-card .retail-price .retail-amount strong { font-size:1.25rem; line-height:1.25; white-space:nowrap; }
++.retail-card .retail-price .retail-amount span { font-size:.75rem; font-weight:600; white-space:nowrap; }
++.retail-card .retail-price > :is(del,small) { font-size:.75rem; line-height:1.4; }
++.retail-price .stock-note { color:#735745; font-size:.8125rem; line-height:1.4; font-weight:550; }
++.pf .pf-buy .retail-amount strong { font-size:clamp(1.5rem,2.25vw,1.875rem); letter-spacing:-.035em; }
++@media (max-width:760px) {
++  .retail-card .retail-title { font-size:.875rem; }
++  .retail-card .retail-description { font-size:.75rem; }
++  .retail-card .retail-price .retail-amount strong { font-size:1.0625rem; }
++  .retail-card .retail-price .retail-amount span { font-size:.6875rem; }
++  .retail-card .retail-price > :is(del,small) { font-size:.6875rem; }
++  .retail-card .retail-price .stock-note { font-size:.75rem; }
++}
++
++/* Hierarquia dos títulos comerciais, preservando a chamada principal da campanha. */
++.ha-home .shop-heading h2,
++.ha-home .atelier-shelf .shop-heading h2,
++.pf .pf-section h2 {
++  font-size:clamp(1.5rem,2.4vw,2.125rem);
++  line-height:1.15;
++  letter-spacing:-.035em;
++  text-wrap:balance;
++}
++.catalog-room .dept-cover h1,
++.catalog-room .plp-category h1,
++.catalog-room .plp-title,
++.pf .pf-buy h1 {
++  font-size:clamp(1.625rem,2.65vw,2.5rem);
++  line-height:1.12;
++  letter-spacing:-.035em;
++  overflow-wrap:anywhere;
++}
 diff --git a/editorial.4a4b324f2e356a82.js b/editorial.4ca47fdbdffa5597.js
 similarity index 90%
 rename from editorial.4a4b324f2e356a82.js
@@ -912,7 +1003,7 @@ index 3cd3531..f1a104a 100644
 +    target.scrollIntoView({block:'start'});
 +  });
 diff --git a/index.html b/index.html
-index 171a92c..1d9e54d 100644
+index 171a92c..a8b5485 100644
 --- a/index.html
 +++ b/index.html
 @@ -12 +12 @@
@@ -921,7 +1012,7 @@ index 171a92c..1d9e54d 100644
 @@ -16,2 +16,2 @@
 -<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.5854051d973b7ec4.js"></script><script src="./home.01f7f3fb5fad1fc3.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.1de9a93fff27a059.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.8c2a8c7ec890ac05.js"></script>
 -<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4a4b324f2e356a82.js"></script><script src="./volume-pricing.js"></script><script src="./checkout-preview.500233737d13d0a5.js"></script><script src="./storefront.28655234544fb734.js"></script></body></html>
-+<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.5854051d973b7ec4.js"></script><script src="./home.01f7f3fb5fad1fc3.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.9a9e21422da201da.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.8c2a8c7ec890ac05.js"></script>
++<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.5854051d973b7ec4.js"></script><script src="./home.01f7f3fb5fad1fc3.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.4f72724e25a5d104.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.8c2a8c7ec890ac05.js"></script>
 +<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4ca47fdbdffa5597.js"></script><script src="./volume-pricing.js"></script><script src="./storefront.28655234544fb734.js"></script></body></html>
 diff --git a/navigation.js b/navigation.js
 index 9786a92..f95067d 100644
@@ -939,7 +1030,7 @@ index 9786a92..f95067d 100644
 -    return '<div class="mega-inner frame"><div class="mega-title"><h2>Todas as categorias</h2>'+close+'</div><div class="mega-index">'+shopMenus.map(item=>'<div class="index-branch">'+menuLink([item.name,item.id==='aprenda'?'page:blog':departmentUrl(item.id),item.icon])+'<button type="button" data-branch="'+item.id+'" aria-label="Abrir submenu de '+esc(item.name)+'">'+icon('chev')+'</button></div>').join('')+'</div><div class="mega-foot">'+menuLink(['Ver todos os departamentos','#/departamentos','grid'])+menuLink(['Ver todos os produtos','#/catalogo','catalog'])+'</div></div>';
 +    return '<div class="mega-inner frame"><div class="mega-title"><h2>Todas as categorias</h2>'+close+'</div><div class="mega-index">'+shopMenus.map(item=>'<div class="index-branch">'+menuLink([item.name,item.id==='aprenda'?'page:blog':departmentUrl(item.id),item.icon])+'<button type="button" data-branch="'+item.id+'" aria-label="Abrir submenu de '+esc(item.name)+'">'+icon('chev')+'</button></div>').join('')+'</div><div class="mega-foot">'+menuLink(['Ver todos os departamentos','#/departamentos','grid'])+menuLink(['Ver todos os produtos',brandCatalogLink(),'catalog'])+'</div></div>';
 diff --git a/quem-somos/index.html b/quem-somos/index.html
-index 644c25f..4f5675f 100644
+index 644c25f..92a698d 100644
 --- a/quem-somos/index.html
 +++ b/quem-somos/index.html
 @@ -12 +12 @@
@@ -948,10 +1039,10 @@ index 644c25f..4f5675f 100644
 @@ -16,2 +16,2 @@
 -<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.5854051d973b7ec4.js"></script><script src="./home.01f7f3fb5fad1fc3.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.1de9a93fff27a059.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.8c2a8c7ec890ac05.js"></script>
 -<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4a4b324f2e356a82.js"></script><script src="./volume-pricing.js"></script><script src="./checkout-preview.500233737d13d0a5.js"></script><script src="./storefront.28655234544fb734.js"></script></body></html>
-+<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.5854051d973b7ec4.js"></script><script src="./home.01f7f3fb5fad1fc3.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.9a9e21422da201da.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.8c2a8c7ec890ac05.js"></script>
++<script src="./taxonomy.1ec104d1afeaa54e.js"></script><script src="./scent-guide.65c9e6ff3edadd15.js"></script><script src="./navigation.5854051d973b7ec4.js"></script><script src="./home.01f7f3fb5fad1fc3.js"></script><script src="./price-filter.2c174a90545e76c9.js"></script><script src="./departments.4f72724e25a5d104.js"></script><script src="./kit-builder.5879dcac5478673f.js"></script><script src="./customer-care.8c2a8c7ec890ac05.js"></script>
 +<script src="./kit-pdp.96eb2e0c5433011d.js"></script><script src="./story-scroll.js"></script><script src="./editorial.4ca47fdbdffa5597.js"></script><script src="./volume-pricing.js"></script><script src="./storefront.28655234544fb734.js"></script></body></html>
 diff --git a/storefront.js b/storefront.js
-index 943528d..8108a1e 100644
+index 943528d..1912023 100644
 --- a/storefront.js
 +++ b/storefront.js
 @@ -2,0 +3,7 @@
@@ -1021,31 +1112,55 @@ index 943528d..8108a1e 100644
 +function previewFreightRemaining(subtotalCents) {
 +  return Math.max(0, previewFreeFreightMinimumCents - subtotalCents);
 +}
-@@ -147 +173 @@ function offers(p){return (p.offers||[]).filter(o=>o.label&&Number(o.price)>0&&o
+@@ -147 +173,19 @@ function offers(p){return (p.offers||[]).filter(o=>o.label&&Number(o.price)>0&&o
 -function displayPrice(p){const os=availableOffers(p);if(os.length){const values=os.map(o=>{const t=offerTerms(p,o);return t.pix??t.price});return (new Set(values).size>1?'A partir de ':'')+currency(Math.min(...values))}return 'Consulte o preço'}
-+function displayPrice(p){const os=availableOffers(p);if(os.length){const values=os.map(o=>{const t=offerTerms(p,o);return t.pix??t.price});return (new Set(values).size>1?'A partir de ':'')+currency(Math.min(...values))}return 'Sem oferta disponível'}
-@@ -166 +192 @@ function shelfPrice(product,offer) {
++// A fotografia do catálogo pode ter preço sem dados de SKU. Essa referência
++// serve só para exibição, ordenação e filtros. Nunca cria uma oferta de compra.
++function catalogPrice(product) {
++  const price=numeric(product.price);
++  return Number.isFinite(price) && price>0 ? price : null;
++}
++function stockNotice(product) {
++  return infoOf(product).unavailable || (offers(product).length && !availableOffers(product).length)
++    ? 'Sem estoque' : '';
++}
++function displayPrice(p) {
++  const os=availableOffers(p);
++  if(!os.length) {
++    const price=catalogPrice(p);
++    return [price!==null?currency(price):'',stockNotice(p)].filter(Boolean).join(' · ') || 'Consultar disponibilidade';
++  }
++  const values=os.map(o=>{const t=offerTerms(p,o);return t.pix??t.price});
++  return (new Set(values).size>1?'A partir de ':'')+currency(Math.min(...values));
++}
+@@ -164,3 +208,4 @@ function shelfPrice(product,offer) {
+-  if (!offer) {
+-    if (infoOf(product).unavailable || (offers(product).length && !availableOffers(product).length)) return '<div class="retail-price"><strong>Indisponível</strong></div>';
 -    return '<div class="retail-price"><strong>Consulte o preço</strong></div>';
-+    return '<div class="retail-price"><strong>Sem oferta disponível</strong></div>';
-@@ -168 +194 @@ function shelfPrice(product,offer) {
++  const stock=stockNotice(product);
++  const t=offer && !stock ? offerTerms(product,offer) : {price:catalogPrice(product)};
++  if(t.price===null) {
++    return '<div class="retail-price"><span class="stock-note">'+(stock||'Consultar disponibilidade')+'</span></div>';
+@@ -168,3 +213,2 @@ function shelfPrice(product,offer) {
 -  const priceLabel=kitPdpProfile(product)||isComponentKit(product)?'<small>Kit original</small>':'';
-+  const priceLabel=kitPdpProfile(product)||isComponentKit(product)?'<small class="price-kind">Kit original</small>':'';
-@@ -170 +196 @@ function shelfPrice(product,offer) {
+-  const t=offerTerms(product,offer);
 -  const secondary=t.pix ? currency(t.price)+' no cartão' : '';
++  const priceLabel=kitPdpProfile(product)||isComponentKit(product)?'<small class="price-kind">Kit original</small>':'';
 +  const secondary=t.pix ? currency(t.price)+(t.installments>1?'':' no cartão') : '';
-@@ -175 +201 @@ function shelfPrice(product,offer) {
+@@ -175 +219,2 @@ function shelfPrice(product,offer) {
 -    (secondary||installment?'<small>'+esc([secondary,installment].filter(Boolean).join(' · '))+'</small>':'')+'</div>';
++    (stock?'<small class="payment-terms stock-note">'+stock+'</small>':'')+
 +    (secondary||installment?'<small class="payment-terms">'+esc([secondary,installment].filter(Boolean).join(' · '))+'</small>':'')+'</div>';
-@@ -237,0 +264,2 @@ function card(p,sku) {
+@@ -237,0 +283,2 @@ function card(p,sku) {
 +    '<div class="retail-configuration">'+(clientPreview?'':cardChoices(p,choices,offer))+
 +    (!clientPreview&&offer&&previewQuantityPrices.has(offer.sku)?'<a class="card-volume" href="'+esc(href)+'">Ver preço por quantidade</a>':'')+'</div>'+
-@@ -254,2 +281,0 @@ const skuIndex = new Map(products.filter(p=>p.sku).map(p=>[p.sku,p]));
+@@ -254,2 +300,0 @@ const skuIndex = new Map(products.filter(p=>p.sku).map(p=>[p.sku,p]));
 -const formatAmount = v => Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2});
 -const productGuide = pages.find(page=>page.name==='Como fazer perfume');
-@@ -361 +387 @@ function pdTechnical(p,rec) {
+@@ -361 +406 @@ function pdTechnical(p,rec) {
 -    (isMaterial(p)?'<div class="pf-doc"><div><h3>FDS e laudo do lote</h3><p>Consulte os documentos técnicos deste produto.</p></div><a class="line-btn" href="'+esc(docHref)+'">Consultar documentos</a></div>':''));
 +    (isMaterial(p)?'<div class="pf-doc"><div><h3>FDS e laudo do lote</h3><p>Consulte os documentos técnicos deste produto.</p></div>'+(rec.fds?ext(rec.fds,'Baixar FDS','line-btn'):'')+'<a class="line-btn" href="'+esc(docHref)+'">Consultar documentos</a></div>':''));
-@@ -365,16 +390,0 @@ function perfumeEssence(p){return /ess[eê]ncia/i.test(p.name)&&((p.cats||[]).so
+@@ -365,16 +409,0 @@ function perfumeEssence(p){return /ess[eê]ncia/i.test(p.name)&&((p.cats||[]).so
 -function calculator(p){
 -  if(!perfumeEssence(p))return '';
 -  return productSection('calculo','Calculadora de diluição','<p>Converta a sua fórmula em mililitros e estime quantos frascos a apresentação escolhida rende.</p><div class="pf-calc-presets"><button type="button" class="line-btn" data-preset>Usar receita suave do guia Harmonia</button></div><div class="pf-tool"><div class="pf-inputs"><label>Volume do frasco (ml)<input id="pf-bottle" inputmode="decimal" type="number" min="1" max="100000" step="any" value="100"></label><label>Essência (%)<input id="pf-percent" inputmode="decimal" type="number" min="0.01" max="100" step="any" placeholder="Sua fórmula"></label><label>Fixador adicional (%)<input id="pf-fix" type="number" min="0" max="100" step="any" inputmode="decimal" value="0"></label></div><div class="pf-calc-result" id="pf-calc-result" aria-live="polite"></div></div><small>Use os percentuais aprovados para a sua aplicação. '+(productGuide?go('pagina',productGuide,'pf-inline','Ver guia de preparo da Harmonia'):'')+'</small>','pf-calculator');
@@ -1062,18 +1177,18 @@ index 943528d..8108a1e 100644
 -  if(ml){const count=Math.floor(Number(ml[1].replace(',','.'))/amounts[0][1]+1e-10);text+='<p>Com '+esc(offer.label)+' de essência: <strong>'+count+' '+(count===1?'frasco completo':'frascos completos')+'</strong> de '+formatAmount(volume)+' ml.</p>';}
 -  result.innerHTML=text;
 -}
-@@ -391 +401,2 @@ function stockLine(value){
+@@ -391 +420,2 @@ function stockLine(value){
 -  return value && value!=='Disponível'?'Prazo de disponibilidade: '+value:value||'';
 +  const text=String(value||'').trim();
 +  return !text || /^dispon[ií]vel$/i.test(text) ? '' : 'Prazo de disponibilidade: '+text;
-@@ -409 +420,2 @@ function priceLine(p) {
+@@ -409 +439,2 @@ function priceLine(p) {
 -  return (discount?'<span class="pdp-off">'+discount+'% OFF</span>':'')+price+panel+(record?.availability?'<small class="pf-stock">'+esc(stockLine(record.availability))+'</small>':'');
 +  const stock=stockLine(record?.availability);
 +  return (discount?'<span class="pdp-off">'+discount+'% OFF</span>':'')+price+panel+(stock?'<small class="pf-stock">'+esc(stock)+'</small>':'');
-@@ -412 +424 @@ function shippingForm(p) {
+@@ -412 +443 @@ function shippingForm(p) {
 -  return '<form id="pf-freight"><label for="pf-cep">Calcular frete e prazo</label><div><input id="pf-cep" name="cep" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000" pattern="[0-9]{5}-?[0-9]{3}" required><button class="line-btn" type="submit">Calcular</button></div><div class="pf-shipping-output" id="pf-quotes" aria-live="polite"></div></form>';
 +  return '<form id="pf-freight"><label for="pf-cep">Calcular frete e prazo</label><div><input id="pf-cep" name="cep" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000" pattern="[0-9]{5}-?[0-9]{3}" required><button class="line-btn" type="submit">Calcular</button></div>'+ext('https://buscacepinter.correios.com.br/app/endereco/index.php','Não sei meu CEP','pf-inline pf-find-cep')+'<div class="pf-shipping-output" id="pf-quotes" aria-live="polite"></div></form>';
-@@ -438,0 +451,8 @@ async function quoteShipping(e,p) {
+@@ -438,0 +470,8 @@ async function quoteShipping(e,p) {
 +function packSavings(unit,pack){
 +  const single=availableOffers(unit)[0],bundle=availableOffers(pack)[0],count=infoOf(pack).count;
 +  if(!single||!bundle||single.seller!==bundle.seller||infoOf(unit).count!==1||!Number.isInteger(count)||count<=1)return '';
@@ -1082,14 +1197,14 @@ index 943528d..8108a1e 100644
 +  const percent=(saving/separate).toLocaleString('pt-BR',{style:'percent',maximumFractionDigits:1});
 +  return '<p class="pack-saving">Economia de '+currency(saving/100)+' ('+percent+') no pacote em relação a '+count+' peças avulsas.</p>';
 +}
-@@ -442 +462,2 @@ function packChooser(p,rec){
+@@ -442 +481,2 @@ function packChooser(p,rec){
 -  return '<fieldset class="pf-pack"><legend>Unidade ou pacote fechado</legend>'+group.map(k=>{const item=pp.get(k);if(!item)return '';const r=infoOf(item),o=offers(item)[0];if(!o)return '';return '<a '+(k===key(p.url)?'aria-current="true" ':'')+'href="'+slug('produto',item)+'"><strong>'+esc(o.label)+'</strong><span>'+currency(o.price)+(r.count>1?' · '+(o.price/r.count).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:4})+'/un.':'')+'</span></a>';}).join('')+'</fieldset>';
 +  const pair=group.map(k=>pp.get(k)).filter(Boolean),unit=pair.find(i=>infoOf(i).count===1),pack=pair.find(i=>infoOf(i).count>1);
 +  return '<fieldset class="pf-pack"><legend>Unidade ou pacote fechado</legend>'+group.map(k=>{const item=pp.get(k);if(!item)return '';const r=infoOf(item),o=offers(item)[0];if(!o)return '';return '<a '+(k===key(p.url)?'aria-current="true" ':'')+'href="'+slug('produto',item)+'"><strong>'+esc(o.label)+'</strong><span>'+currency(o.price)+(r.count>1?' · '+(o.price/r.count).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:4})+'/un.':'')+'</span></a>';}).join('')+(unit&&pack?packSavings(unit,pack):'')+'</fieldset>';
-@@ -453 +474 @@ function buyModes(p) {
+@@ -453 +493 @@ function buyModes(p) {
 -  return '<fieldset class="purchase-mode"><legend>Como deseja comprar?</legend><label><input type="radio" name="purchase-mode" value="single" checked>Compra única</label><label><input type="radio" name="purchase-mode" id="pf-repeat-on" value="recurring">Compra recorrente</label><div data-cycle-options hidden><label>Receber a cada <select id="pf-cycle">'+[30,60,90].map(n=>'<option value="'+n+'">'+n+' dias</option>').join('')+'</select></label><small id="pf-next" aria-live="polite"></small><details><summary>Como funciona?</summary><p>Na prévia, a frequência acompanha o item até o checkout. Nenhuma assinatura é contratada.</p></details></div></fieldset>';
 +  return '<fieldset class="purchase-mode"><legend>Como deseja comprar?</legend><label><input type="radio" name="purchase-mode" value="single" checked>Compra única</label><label><input type="radio" name="purchase-mode" id="pf-repeat-on" value="recurring">Compra recorrente</label><div data-cycle-options hidden><label>Receber a cada <select id="pf-cycle">'+[30,60,90].map(n=>'<option value="'+n+'">'+n+' dias</option>').join('')+'</select></label><small id="pf-next" aria-live="polite"></small><details><summary>Como funciona?</summary><p>Na prévia, a frequência aparece na sacola. Nenhuma assinatura é contratada.</p></details></div></fieldset>';
-@@ -473,6 +494,21 @@ function componentItems(p){
+@@ -473,6 +513,21 @@ function componentItems(p){
 -function bundleSection(p) {
 -  const items=componentItems(p);
 -  if(items.length<2||!offers(p).length)return '';
@@ -1117,7 +1232,7 @@ index 943528d..8108a1e 100644
 +    '<button type="button" class="pf-add" id="pf-bundle-add">Adicionar conjunto à sacola</button></div></div>');
 +}
 +function updateBundle(items,add=false) {
-@@ -481,5 +517,17 @@ function updateBundle(p,add=false) {
+@@ -481,5 +536,17 @@ function updateBundle(p,add=false) {
 -  componentItems(p).forEach((item,i)=>{
 -    const offer=offers(item)[Number(main.querySelector('[data-bundle-offer="'+i+'"]').value)];
 -    const previous=offerTerms(item,offer).original;
@@ -1140,28 +1255,28 @@ index 943528d..8108a1e 100644
 +      original+=Math.round((terms.original||terms.price)*100);
 +      selected.push({item,offer});
 +    }
-@@ -487 +535,3 @@ function updateBundle(p,add=false) {
+@@ -487 +554,3 @@ function updateBundle(p,add=false) {
 -  total.innerHTML=(original>cents?'<del>'+currency(original/100)+'</del> ':'')+currency(cents/100);document.getElementById('pf-bundle-add').disabled=!selected.length;
 +  document.getElementById('pf-bundle-count').textContent=selected.length===1?'1 item selecionado':selected.length+' itens selecionados';
 +  total.innerHTML=(original>cents?'<del>'+currency(original/100)+'</del> ':'')+currency(cents/100);
 +  document.getElementById('pf-bundle-add').disabled=!selected.length;
-@@ -493 +543 @@ function renderKitLook() {
+@@ -493 +562 @@ function renderKitLook() {
 -  document.title='Compre o look | Harmonia Aromas';
 +  document.title='Monte seu kit por itens | Harmonia Aromas';
-@@ -495,2 +545,2 @@ function renderKitLook() {
+@@ -495,2 +564,2 @@ function renderKitLook() {
 -  main.innerHTML='<div class="frame look-room">'+crumb(['<a href="#/departamento/kits">Kits</a>','Compre o look'])+
 -    '<div class="look-heading"><span>UM PROJETO, DO SEU JEITO</span><h1>Compre o <em>look.</em></h1><p>Escolha todos os itens ou só os que faltam para criar seu perfume.</p></div>'+
 +  main.innerHTML='<div class="frame look-room">'+crumb(['<a href="#/departamento/kits">Kits</a>','Monte seu kit por itens'])+
 +    '<div class="look-heading"><span>UM PROJETO, DO SEU JEITO</span><h1>Monte seu kit <em>por itens.</em></h1><p>Escolha todos os itens ou só os que faltam para criar seu perfume.</p></div>'+
-@@ -542 +592,3 @@ function productDetail(p) {
+@@ -542 +611,3 @@ function productDetail(p) {
 -  const used=new Set([key(p.url)]);
 +  const bundle=pdpBundleItems(p);
 +  // Evita repetir o produto da página e os complementos de Compre junto.
 +  const used=new Set([key(p.url),...bundle.map(item=>key(item.url))]);
-@@ -546 +598 @@ function productDetail(p) {
+@@ -546 +617 @@ function productDetail(p) {
 -      if(!item)continue;
 +      if(!item || !availableOffers(item).length)continue;
-@@ -559,2 +611,10 @@ function productDetail(p) {
+@@ -559,2 +630,10 @@ function productDetail(p) {
 -  const alternatives=viewed.length?viewed:take(category?members(category):[]);
 -  const sections=[['notas','Notas olfativas',!!Object.keys(rec.notes||{}).length],['junto','Compre junto',componentItems(p).length>1&&offers(p).length],['calculo','Calculadora',perfumeEssence(p)],['ficha','Ficha técnica',true],['video','Vídeo',!!productMedia(p,rec).video],['avaliacoes','Avaliações',true]];
 +  // Sem histórico, usa a categoria mais próxima com ofertas válidas.
@@ -1174,34 +1289,34 @@ index 943528d..8108a1e 100644
 +    }
 +  }
 +  const sections=[['notas','Notas olfativas',!!Object.keys(rec.notes||{}).length],['junto','Compre junto',bundle.length>0],['ficha','Ficha técnica',true],['video','Vídeo',!!productMedia(p,rec).video],['avaliacoes','Avaliações',true]];
-@@ -562 +622 @@ function productDetail(p) {
+@@ -562 +641 @@ function productDetail(p) {
 -    bundleSection(p)+(perfumeEssence(p)&&componentItems(p).length>1?'<button data-kit-config type="button" class="line-btn pf-config-trigger">Montar kit de essências</button>':'')+calculator(p)+pdTechnical(p,rec)+(productMedia(p,rec).video?productSection('video','Vídeo do produto','<div class="pf-technical-video" data-tech-player></div>'):'')+reviewSection(p,rec)+shelfSection('compraram',bought.length?'Quem comprou, comprou também':'Sugestões da Harmonia',suggested)+shelfSection('upgrades','Opções de upgrade',upgrades)+shelfSection('similares',viewed.length?'Quem viu, viu também':'Na mesma categoria',alternatives)+'</div>';
 +    bundleSection(bundle)+(perfumeEssence(p)&&bundle.length?'<button data-kit-config type="button" class="line-btn pf-config-trigger">Montar kit de essências</button>':'')+pdTechnical(p,rec)+(productMedia(p,rec).video?productSection('video','Vídeo do produto','<div class="pf-technical-video" data-tech-player></div>'):'')+reviewSection(p,rec)+shelfSection('compraram',bought.length?'Quem comprou, comprou também':'Sugestões da Harmonia',suggested)+shelfSection('upgrades','Opções de upgrade',upgrades)+shelfSection('similares',viewed.length?'Quem viu, viu também':'Produtos relacionados',alternatives)+'</div>';
-@@ -570 +630 @@ function productDetail(p) {
+@@ -570 +649 @@ function productDetail(p) {
 -      const firstInBundle=main.querySelector('[data-bundle-offer="0"]');if(firstInBundle)firstInBundle.value=options.value;
 +      const firstInBundle=main.querySelector('[data-bundle-offer="0"]');if(firstInBundle)firstInBundle.value=String(activeOffer(p)?.sku||'');
-@@ -571,0 +632,6 @@ function productDetail(p) {
+@@ -571,0 +651,6 @@ function productDetail(p) {
 +        const sku=activeOffer(p)?.sku,route=routeParts();
 +        if(sku && route.type==='produto' && route.params.get('sku')!==String(sku)){
 +          route.params.set('sku',sku);
 +          history.replaceState(history.state,'',location.pathname+location.search+'#/'+route.path+'?'+route.params);
 +          currentShopURL=location.href;
 +        }
-@@ -579 +645 @@ function productDetail(p) {
+@@ -579 +664 @@ function productDetail(p) {
 -    document.getElementById('detail-price').innerHTML=priceLine(p);calculate(p);updateBundle(p);invalidateFreight();
 +    document.getElementById('detail-price').innerHTML=priceLine(p);updateBundle(bundle);invalidateFreight();
-@@ -601,2 +667 @@ function productDetail(p) {
+@@ -601,2 +686 @@ function productDetail(p) {
 -    if('preset' in b.dataset){document.getElementById('pf-percent').value=33;document.getElementById('pf-fix').value=0;calculate(p);}
 -    else if('share' in b.dataset)shareProduct(p);
 +    if('share' in b.dataset)shareProduct(p);
-@@ -613 +678 @@ function productDetail(p) {
+@@ -613 +697 @@ function productDetail(p) {
 -    else if(b.id==='pf-bundle-add')updateBundle(p,true);
 +    else if(b.id==='pf-bundle-add')updateBundle(bundle,true);
-@@ -615,2 +680 @@ function productDetail(p) {
+@@ -615,2 +699 @@ function productDetail(p) {
 -  scope.addEventListener('change',e=>{if(e.target.matches('[data-bundle-check],[data-bundle-offer]'))updateBundle(p);});
 -  scope.addEventListener('input',e=>{if(e.target.matches('#pf-bottle,#pf-percent,#pf-fix'))calculate(p);});
 +  scope.addEventListener('change',e=>{if(e.target.matches('[data-bundle-check],[data-bundle-offer]'))updateBundle(bundle);});
-@@ -827 +891,8 @@ function persistAdd(p,o,qty,cycle=0){if(!o||!Number.isInteger(qty)||qty<1||qty>p
+@@ -827 +910,8 @@ function persistAdd(p,o,qty,cycle=0){if(!o||!Number.isInteger(qty)||qty<1||qty>p
 -function openDrawer(mode){if(!overlays.open){returnFocus=document.activeElement;overlays.showModal()}overlays.dataset.mode=mode;const title=document.getElementById('dialog-title');title.textContent=mode==='bag'?'Minha sacola':mode==='saved'?'Meus favoritos':'Minha conta';
 +function couponHelper(){
 +  return '<details class="bag-coupon"><summary>Adicionar cupom de desconto</summary>'+
@@ -1211,19 +1326,19 @@ index 943528d..8108a1e 100644
 +    '<small id="coupon-help" role="status">Cole no carrinho da VTEX para validar o desconto.</small></form></details>';
 +}
 +function openDrawer(mode){if(!overlays.open){returnFocus=document.activeElement;overlays.showModal()}overlays.dataset.mode=mode;const title=document.getElementById('dialog-title');title.textContent=mode==='bag'?'Minha sacola':'Meus favoritos';
-@@ -829 +899,0 @@ if(mode==='saved'){dialogBody.innerHTML=saved.size?[...saved].map(id=>{const p=p
+@@ -829 +918,0 @@ if(mode==='saved'){dialogBody.innerHTML=saved.size?[...saved].map(id=>{const p=p
 -if(mode==='account'){dialogBody.innerHTML='<p>Na loja integrada, o acesso poderá ser feito com Google ou e-mail.</p><a class="account-link" href="#/conta">Explorar conta de demonstração</a><a class="account-link" href="#/pedidos">Meus pedidos</a><a class="account-link" href="#/atendimento">Fale conosco</a>';return}
-@@ -831,2 +901,2 @@ const cart=bagSummary(false);
+@@ -831,2 +920,2 @@ const cart=bagSummary(false);
 -const belowMinimum=cart.total<previewMinimumOrderCents;
 -const primary=belowMinimum?'<button type="button" class="bag-checkout" disabled>Finalizar compra</button>':'<a class="bag-checkout" href="#/checkout/cart">Finalizar compra</a>';
 +const primary='<p class="bag-preview-note" id="bag-preview-note">Os itens desta prévia não são transferidos para a sacola da VTEX.</p>'+
 +  '<a class="bag-checkout" href="'+vtexRoutes.checkout+'" aria-describedby="bag-preview-note">Abrir checkout da VTEX</a>';
-@@ -834,2 +904,2 @@ const empty='<p>Sua sacola está vazia.</p><a class="solid" href="#/catalogo">Ex
+@@ -834,2 +923,2 @@ const empty='<p>Sua sacola está vazia.</p><a class="solid" href="#/catalogo">Ex
 -dialogBody.innerHTML=cart.rows?'<div class="bag-scroll">'+cart.rows+freeFreightMeter(cart.total)+'</div>'+
 -  '<div class="bag-footer">'+subtotalMarkup(cart)+minimumOrderMessage(cart.total)+primary+'</div>':empty;
 +dialogBody.innerHTML=cart.rows?'<div class="bag-scroll">'+cart.rows+freeFreightMeter(cart.total)+couponHelper()+'</div>'+
 +  '<div class="bag-footer">'+subtotalMarkup(cart)+primary+'</div>':empty;
-@@ -859,6 +929 @@ function refreshBagAfterEdit() {
+@@ -859,6 +948 @@ function refreshBagAfterEdit() {
 -  if(routeParts().type==='checkout' && !overlays.open) renderCheckout();
 -  else openDrawer('bag');
 -}
@@ -1231,7 +1346,7 @@ index 943528d..8108a1e 100644
 -  if(total>=previewMinimumOrderCents)return '';
 -  return '<p class="bag-minimum" role="status">Pedido mínimo de '+currency(previewMinimumOrderCents/100)+'. Faltam <strong>'+currency((previewMinimumOrderCents-total)/100)+'</strong>.</p>';
 +  openDrawer('bag');
-@@ -870,0 +936,12 @@ dialogBody.addEventListener('submit',event=>{
+@@ -870,0 +955,12 @@ dialogBody.addEventListener('submit',event=>{
 +  if(event.target.matches('.bag-coupon-form')){
 +    event.preventDefault();
 +    const input=event.target.querySelector('input'),status=event.target.querySelector('[role=status]');
@@ -1244,14 +1359,14 @@ index 943528d..8108a1e 100644
 +    },manual);
 +    return;
 +  }
-@@ -881,4 +957,0 @@ overlays.addEventListener('close',()=>{
+@@ -881,4 +976,0 @@ overlays.addEventListener('close',()=>{
 -  if(routeParts().type==='checkout'){
 -    if(overlays.dataset.mode==='bag')renderCheckout();
 -    main.querySelector('h1')?.focus();
 -  }else {
-@@ -888 +960,0 @@ overlays.addEventListener('close',()=>{
+@@ -888 +979,0 @@ overlays.addEventListener('close',()=>{
 -  }
-@@ -904 +976,6 @@ if(d.line!==undefined||d.delete!==undefined){const i=Number(d.line??d.delete);if
+@@ -904 +995,6 @@ if(d.line!==undefined||d.delete!==undefined){const i=Number(d.line??d.delete);if
 -function shopHeader(){head();document.getElementById('tools').innerHTML=[['account','Minha conta','user'],['saved','Favoritos','heart'],['bag','Sacola','bag']].map(([action,label,ico])=>'<button data-drawer="'+action+'" aria-label="'+label+'">'+glyph(ico)+'<span>'+label+'</span>'+(action==='bag'?'<b data-count>0</b>':'')+'</button>').join('');badges()}
 +function shopHeader(){
 +  head();
