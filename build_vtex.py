@@ -67,8 +67,20 @@ def curate(source, products, info):
         matches=[p for p in eligible if re.search(regex,fold(p['name']))]
         return next((p for p in matches if p['sku']==ref), matches[0] if matches else None)
     perfume=find(r'^(?!.*(?:kit|amostras|embalagem))(?=.*essencia)(?=.*perfume)', 'HPF018')
-    base=find(r'^(?!.*kit)(?=.*base)(?=.*perfume)', 'BP000')
-    bottle=find(r'^(?!.*kit)(?=.*frasco)(?=.*(?:moiselle|perfume))', 'FV186')
+    base=find(r'^base\s+(?:para\s+)?perfumaria\b','BP000') or find(r'^(?!.*kit)(?=.*base)(?=.*perfum)', 'BP000')
+    signature=find(r'^frasco moiselle\b.*\bdourad[oa]\b') or find(r'^frasco moiselle\b')
+    bottle=signature or find(r'^frasco\b.*perfume', 'FV186')
+    if signature:
+        source['signatureBottle']=key(signature)
+    # One featured product per project, followed by other retail kits.
+    ready=[p for p in eligible if re.search(r'\b(?:kits?|conjuntos?|amostras)\b', fold(p['name']))
+           and not re.search(r'\b(?:kits?\s+(?:com\s+)?\d+\s+(?:frascos|tampas|valvulas|unidades|batoques)|atacado)\b',fold(p['name']))]
+    featured=[]
+    for pattern in ('amostras.*feminin','aromatizador.*iniciante','amostras.*masculin','velas?', 'lavabo', 'viagem','body splash','base.*essencia','aromatiz','amostras'):
+        choice=next((q for q in ready if q not in featured and re.search(pattern,fold(q['name']))),None)
+        if choice:featured.append(choice)
+    source['readyKits']=[key(q) for q in (featured+[q for q in ready if q not in featured])[:12]]
+
     look=[p for p in [bottle,perfume,base] if p]
     source['kitLook']=[key(p) for p in look]
     for p in look:
@@ -84,9 +96,14 @@ def curate(source, products, info):
 
 def home(js):
     js=js.replace('return pp.get(id);', 'return pp.get(id)||pp.get(source.productAliases?.[id]);')
-    js=js.replace("const p=itemAt(campaignBottle),href=p?", "const p=itemAt(campaignBottle)||products.find(x=>/moiselle/i.test(x.name)&&/100\\s?ml/i.test(x.name)&&availableOffers(x).length),href=p?")
-    js=js.replace(":categoryLink('frascos-para-perfume');",":categoryLink('frascos-para-perfume')||brandCatalogLink();")
-    js=js.replace('<strong>Moiselle</strong><small>100 ml · Rosca 15/400</small>', """<strong>'+(p?'Moiselle':'Perfumaria')+'</strong><small>'+(o?esc(o.label):'Frascos para perfume')+'</small>""")
+    js=section(js, "const campaignBottle=", "  return '<section class=\"bottle-cover",r"""function studioHero() {
+  const p=source.signatureBottle&&itemAt(source.signatureBottle);
+  const o=p&&availableOffers(p)[0];
+  const href=o?shelfProductLink(p,o):categoryLink('frascos-para-perfume')||brandCatalogLink();
+  const detail=o?p.name.replace(/^frasco\s+moiselle\s*/i,'').replace(/(\d+)ml\b/i,'$1 ml').replace(/\bR(\d+)\//,'Rosca $1/'):'Frascos para perfume';
+""")
+    js=js.replace('<strong>Moiselle</strong><small>100 ml · Rosca 15/400</small>', """<strong>'+(o?'Moiselle':'Perfumaria')+'</strong><small>'+esc(detail)+'</small>""")
+    js=js.replace('>Ver frasco</u>', """>Ver '+(o?'frasco':'frascos')+'</u>""")
     js=js.replace("const shelfChoices =", "let shelfChoices =").replace('const scentFamilies =','let scentFamilies =')
     js=js.replace("members(cc.get(id)).filter(p=>p.img)", "catalogGroup(id).filter(p=>p.img&&availableOffers(p).length)")
     js=js.replace("p.img && /natal", "p.img && availableOffers(p).length && /natal")
@@ -98,8 +115,7 @@ def home(js):
   const family=scentFamilies[homeFamily]""")
     js=section(js,'  const familyTerms =','  const picks=',"""  const candidates=catalogGroup(family.url).filter(p=>p.img&&availableOffers(p).length);
 """)
-    js=section(js,"  const items=[\n    ['Perfumaria'", "  return '<section class=\"kit-section",r"""  const ready=products.filter(p=>p.img&&availableOffers(p).length&&/\b(?:kits?|conjuntos?|amostras)\b/.test(norm(p.name)));
-  const items=[...new Set([...catalogGroup('kits-promocionais').filter(p=>ready.includes(p)),...ready])].slice(0,12);
+    js=section(js,"  const items=[\n    ['Perfumaria'", "  return '<section class=\"kit-section",r"""  const items=(source.readyKits||[]).map(itemAt).filter(p=>p&&availableOffers(p).length);
   if(!items.length)return '';
 """)
     js=js.replace("items.map(([, , id])=>{const product=itemAt(id);return product?card(product):''})", "items.map(item=>card(item))")
@@ -173,6 +189,9 @@ def scripts(name, body):
         out=out.replace('[p.name,p.sku,...membership(p)', '[p.name,p.sku,...availableOffers(p).flatMap(o=>[o.sku,o.ref,o.label]),...membership(p)')
     if name=='storefront.js':
         out=commerce.adapt(out)
+        out=out.replace("function specs(p){const n=norm(p.name);",r"function specs(p){const n=norm(p.name).replace(/^(frasco.*)\bblack\b/,'$1preto').replace(/^(frasco.*)\bwhite\b/,'$1branco').replace(/\br(\d+)\/(\d+)\b/g,'rosca $1/$2');")
+        out=out.replace("if (n.startsWith('kit'))", "if (/^\\d+\\s+essencias?\\b/.test(n))return 'Essências';\n  if (n.startsWith('kit'))")
+
         out=out.replace("function renderProduct(p){productDetail(p);}", "function renderProduct(p){productDetail(p);refreshPDP(p);}")
         out=out.replace("  '<div class=\"bag-footer\">'+subtotalMarkup(cart)+primary+'</div>':empty;", """  '<div class="bag-footer">'+subtotalMarkup(cart)+primary+'</div>':empty;
 if(cart.rows)refreshCart();""")
@@ -203,6 +222,7 @@ def build(site,products,live_api=''):
               'products':len(products),'offered':len(live),'skus':sum(len(p['offers']) for p in products),
               'liveApi':live_api}
     print('Resumo público',metadata)
+    print('Campanha',source.get('signatureBottle'),'Kit Look',source['kitLook'],'Kits',len(source['readyKits']))
     source['vtexCatalog']=metadata
     for p in live:
         for o in p['offers']:
@@ -237,8 +257,8 @@ def build(site,products,live_api=''):
 
 
 STYLE="""
-.retail-buy>button[data-retail-buy]{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-height:44px;border:1px solid #283e36;background:#283e36;color:white;border-radius:8px;cursor:pointer;font:inherit;font-weight:600;padding:10px}
-.retail-buy>button[data-retail-buy]:hover{background:#395848}
+.retail-buy>button[data-retail-buy]{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-height:44px;border:1px solid #421c29;background:#421c29;color:white;border-radius:4px;cursor:pointer;font:inherit;font-weight:600;padding:10px}
+.retail-buy>button[data-retail-buy]:hover{background:#602c3d}
 .retail-buy svg{width:18px;height:18px}
 .retail-card .retail-picture img,.bag-line img,.pf-gallery img{object-fit:contain}
 .retail-card .retail-configuration,.retail-native,.retail-native select,.pf-options{min-width:0;max-width:100%}
