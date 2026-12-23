@@ -2,53 +2,50 @@ name: Publicar vitrine Harmonia
 on:
   push:
     branches: [main]
-    paths: [vitrine.zip, ajustes-vitrine.patch, revisao-home.patch, .github/workflows/publicar-vitrine.yml]
+    paths: ['vitrine.zip', '*.patch', '*.py', '*.js', 'integration/**', '.github/workflows/publicar-vitrine.yml']
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '17 */2 * * *'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: github-pages
+  group: vitrine-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/configure-pages@v5
-      - name: Extrair a vitrine
+      - name: Preparar vitrine e catálogo público VTEX
         run: |
+          set -euo pipefail
+          test "$(git hash-object vitrine.zip)" = db9abdda809c0283cf94dc95678c2e3bce24a786
           unzip -q vitrine.zip -d _site
-          # A atualização se aplica apenas à compilação que lhe deu origem.
-          if [ "$(git hash-object vitrine.zip)" = "db9abdda809c0283cf94dc95678c2e3bce24a786" ]; then
-            git apply --unidiff-zero --directory=_site ajustes-vitrine.patch
+          git apply --unidiff-zero --directory=_site ajustes-vitrine.patch
           git apply --unidiff-zero --directory=_site revisao-home.patch
-          python3 - <<'PYTHON'
-          from hashlib import sha256
-          from pathlib import Path
-          site = Path('_site')
-          for name in ('home.js', 'storefront.js', 'navigation.js', 'customer-care.js', 'edition.css'):
-              source = site / name
-              previous, = site.glob(f'{source.stem}.*{source.suffix}')
-              data = source.read_bytes()
-              target = site / f'{source.stem}.{sha256(data).hexdigest()[:16]}{source.suffix}'
-              if previous == target:
-                  continue
-              target.write_bytes(data)
-              for path in site.rglob('index.html'):
-                  html = path.read_text()
-                  assert previous.name in html, path
-                  path.write_text(html.replace(previous.name, target.name))
-              previous.unlink()
-          PYTHON
-          fi
+          dir=integration
+          if [ -f build_vtex.py ]; then dir=.; fi
+          python3 -u "$dir/build_vtex.py" _site
           test -s _site/index.html
           test -s _site/quem-somos/index.html
+          test -s _site/catalogo-vtex.json
+      - name: Validar a prévia em desktop e celular
+        run: |
+          python3 -m pip install --quiet playwright==1.56.0
+          dir=integration
+          if [ -f qa_vtex.py ]; then dir=.; fi
+          python3 -u "$dir/qa_vtex.py" _site
       - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: _site
   deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -58,6 +55,6 @@ jobs:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}
     steps:
-      - name: Publicar
+      - name: Publicar a prévia
         id: publish
         uses: actions/deploy-pages@v4
