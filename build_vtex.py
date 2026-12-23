@@ -1,0 +1,276 @@
+"""Replace every commercial source in the pinned approval theme with public VTEX data."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import unicodedata
+from datetime import datetime, timezone
+from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
+
+import catalog
+import commerce
+import navigation
+
+HERE = Path(__file__).resolve().parent
+SOURCE = re.compile(r'(<script [^>]*id="source"[^>]*>)(.*?)(</script>)', re.S)
+
+
+def key(p):
+    return urlsplit(p["url"]).path.strip("/")
+
+
+def fold(text):
+    return unicodedata.normalize('NFD', text).encode('ascii','ignore').decode().casefold()
+
+
+def compact(data):
+    return json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(',', ':')).replace('<', r'\u003c').replace('>', r'\u003e').replace('&', r'\u0026')
+
+
+def section(js, start, end, replacement):
+    a = js.index(start)
+    b = js.index(end, a+len(start))
+    return js[:a]+replacement+js[b:]
+
+
+def prepare(products):
+    info = {}
+    ids = set()
+    for p in products:
+        if key(p) in info or not p.get('id') or not p['vtex']:
+            raise ValueError('Chaves de produtos inválidas')
+        for o in p['offers']:
+            if o['sku'] in ids or o['price'] <= 0 or not o.get('seller') or o['qty'] <= 0:
+                raise ValueError('Oferta inválida ou SKU duplicado')
+            ids.add(o['sku'])
+        # Conflicting AU005 volume is under review. Do not infer or sell a size.
+        if p['sku'].upper()=='AU005' or any(o['sku']=='3' or o.get('ref')=='AU005' for o in p['offers']+p.get('unavailable',[])):
+            if 'medidor' in fold(p['name']) or 'becker' in fold(p['name']) or p['sku'].upper()=='AU005':
+                p.update(name='Medidor Copo Becker', description='Capacidade em confirmação no cadastro.', specs={}, offers=[], price=0, requiresConfiguration=True)
+        specs={k:' · '.join(v) if isinstance(v,list) else str(v) for k,v in p.get('specs',{}).items() if v}
+        family=next((v for k,v in specs.items() if 'familia olfativa' in fold(k)), '')
+        p['family']=family
+        info[key(p)]=dict(description=p.get('description',''), photos=p.get('images',[]), specs=specs,
+            unavailable=not bool(p['offers']), family=family, applications=[],
+            photoIndex={o['label']:p['images'].index(o['img']) for o in p['offers'] if o.get('img') in p['images']})
+    return info
+
+
+def curate(source, products, info):
+    """Resolve editorial groups only to purchasable items. Never transfer prices from legacy URLs."""
+    eligible=[p for p in products if p['offers'] and not p.get('requiresConfiguration') and p['img']]
+    def find(regex, ref=''):
+        matches=[p for p in eligible if re.search(regex,fold(p['name']))]
+        return next((p for p in matches if p['sku']==ref), matches[0] if matches else None)
+    perfume=find(r'^(?!.*(?:kit|amostras|embalagem))(?=.*essencia)(?=.*perfume)', 'HPF018')
+    base=find(r'^(?!.*kit)(?=.*base)(?=.*perfume)', 'BP000')
+    bottle=find(r'^(?!.*kit)(?=.*frasco)(?=.*(?:moiselle|perfume))', 'FV186')
+    look=[p for p in [bottle,perfume,base] if p]
+    source['kitLook']=[key(p) for p in look]
+    for p in look:
+        info[key(p)]['together']=[q['sku'] for q in look if p is not q and q['sku']!=p['sku']]
+    unit=find(r'^(?!.*(?:kit|pacote|200|unidades))(?=.*batoque)(?=.*\b8\b)')
+    pack=find(r'^(?=.*batoque)(?=.*\b8\b)(?=.*\b200\b)')
+    if unit and pack and unit!=pack and len(unit['offers'])==len(pack['offers'])==1:
+        info[key(unit)].update(count=1,packs=[key(pack)])
+        info[key(pack)].update(count=200)
+        source['packPair']=[key(unit),key(pack)]
+    source['productInfo']=info
+
+
+def home(js):
+    js=js.replace('return pp.get(id);', 'return pp.get(id)||pp.get(source.productAliases?.[id]);')
+    js=js.replace("const p=itemAt(campaignBottle),href=p?", "const p=itemAt(campaignBottle)||products.find(x=>/moiselle/i.test(x.name)&&/100\\s?ml/i.test(x.name)&&availableOffers(x).length),href=p?")
+    js=js.replace(":categoryLink('frascos-para-perfume');",":categoryLink('frascos-para-perfume')||brandCatalogLink();")
+    js=js.replace('<strong>Moiselle</strong><small>100 ml · Rosca 15/400</small>', """<strong>'+(p?'Moiselle':'Perfumaria')+'</strong><small>'+(o?esc(o.label):'Frascos para perfume')+'</small>""")
+    js=js.replace("const shelfChoices =", "let shelfChoices =").replace('const scentFamilies =','let scentFamilies =')
+    js=js.replace("members(cc.get(id)).filter(p=>p.img)", "catalogGroup(id).filter(p=>p.img&&availableOffers(p).length)")
+    js=js.replace("p.img && /natal", "p.img && availableOffers(p).length && /natal")
+    js=js.replace('.map(u=>pp.get(key(u))).filter(Boolean);','.map(u=>pp.get(key(u))).filter(p=>p&&p.img&&availableOffers(p).length);')
+    js=js.replace("'Os mais vendidos'", "'Em destaque'").replace('esc(name)+\'</button>\'',"""esc(name==='Mais vendidos'?'Em destaque':name)+'</button>'""")
+    js=js.replace('const current=shelfChoices[homeShelf];', """if(!shelfChoices.length)return '';
+  const current=shelfChoices[homeShelf]||shelfChoices[0];""")
+    js=js.replace('const family=scentFamilies[homeFamily]', """if(!scentFamilies.length)return '';
+  const family=scentFamilies[homeFamily]""")
+    js=section(js,'  const familyTerms =','  const picks=',"""  const candidates=catalogGroup(family.url).filter(p=>p.img&&availableOffers(p).length);
+""")
+    js=section(js,"  const items=[\n    ['Perfumaria'", "  return '<section class=\"kit-section",r"""  const ready=products.filter(p=>p.img&&availableOffers(p).length&&/\b(?:kits?|conjuntos?|amostras)\b/.test(norm(p.name)));
+  const items=[...new Set([...catalogGroup('kits-promocionais').filter(p=>ready.includes(p)),...ready])].slice(0,12);
+  if(!items.length)return '';
+""")
+    js=js.replace("items.map(([, , id])=>{const product=itemAt(id);return product?card(product):''})", "items.map(item=>card(item))")
+    js=js.replace("const controls=track.closest", "if(!track)return;\n  const controls=track.closest")
+    js=js.replace("const unit=itemAt('produto/batoque-n8.html'),pack=itemAt('produto/kit-200-batoques-n8.html');", "const [unit,pack]=(source.packPair||[]).map(itemAt);")
+    js=js.replace("categoryLink('kits-promocionais')", "(categoryLink('kits-promocionais')||searchLink('kit'))")
+    js=js.replace('projectTiles.map(project=>','projectTiles.filter(project=>catalogGroup(project.url).length).map(project=>').replace('project.links.map(', 'project.links.filter(([_,id])=>catalogGroup(id).length).map(')
+    js=js.replace('function homeLayout() {',"""function homeLayout() {
+  shelfChoices=shelfChoices.filter((_,index)=>shelfProducts(index).length);
+  scentFamilies=scentFamilies.filter(f=>catalogGroup(f.url).some(p=>p.img&&availableOffers(p).length));
+  if(!shelfChoices[homeShelf])homeShelf=0;
+  if(!scentFamilies[homeFamily])homeFamily=0;""")
+    return js
+
+
+def kits(js):
+    js=section(js,'const kitStorage','const kitDrafts','')
+    js=section(js,'function kitCatalogue(', 'function shortScent(',r"""const kitCatalogues=new Map();
+function kitCatalogue(type='perfumaria'){
+  if(kitCatalogues.has(type))return kitCatalogues.get(type);
+  const config=kitProjects[type];
+  const lines={
+    perfumaria:/^(?=.*essencia)(?=.*(?:perfume|perfumaria|feminin|masculin|compartilhavel))/,
+    aromatizacao:/^(?=.*essencia)(?=.*(?:aromatiz|difusor|ambiente))/,
+    velas:/^(?=.*essencia)(?=.*vela)/,lavabo:/lavabo/,embalagens:/frasco|embalagem|valvula|tampa|borrifador/
+  };
+  const scents=products.filter(p=>!p.requiresConfiguration&&lines[type]?.test(norm([p.name,...p.categoryPaths].join(' ')))
+    &&(!config.volume||!/\b(?:kits?|amostras)\b/.test(norm(p.name))))
+    .flatMap(p=>availableOffers(p).filter(o=>{
+      if(!config.volume)return true;
+      const volumes=(o.label.match(/\b\d+\s*ml\b/ig)||p.name.match(/\b\d+\s*ml\b/ig)||[]).map(v=>v.replace(/\s/g,'').toLowerCase());
+      return volumes.length===1&&volumes[0]===config.volume;
+    }).map(o=>({p,o})));
+  const extras=(config.extras||[]).map(id=>skuIndex.get(id)).filter(p=>p&&!p.requiresConfiguration&&availableOffers(p).length&&!scents.some(x=>x.p===p));
+  const result={scents,extras};kitCatalogues.set(type,result);return result;
+}
+""")
+    js=section(js,"function kitPdpProfile(","function kitParts(", """function kitPdpProfile(){return false;}
+""")
+    js=js.replace("if(type==='componentes')return componentKitLines(record);","if(record.parent||record.slots)return [];")
+    js=section(js,"  if(record.parent){","  const available=", "")
+    js=section(js,"function loadKitBag()", "function visitKit(", """function kitRowTotal(lines){return lines.reduce((n,l)=>n+Math.round(l.o.price*100)*l.qty,0);}
+function addCustomKit(record){
+  const lines=kitParts(record);
+  if(lines.length)addSelection(lines.map(({p,o,qty})=>({item:p,offer:o,qty})));
+}
+""")
+    js=section(js,"  const requested=params.get('tipo')","  const config=kitProjects[type]", """  const requested=params.get('tipo'),projects=Object.keys(kitProjects).filter(t=>kitCatalogue(t).scents.length);
+  if(!projects.length){
+    main.innerHTML='<div class="frame empty"><h1>Monte seu kit</h1><p>Não há combinações disponíveis agora.</p><a class="underlink" href="#/departamento/kits">Conheça os kits prontos</a></div>';return;
+  }
+  const type=projects.includes(requested)?requested:projects[0];
+""")
+    js=js.replace('Object.entries(kitProjects).map(', 'Object.entries(kitProjects).filter(([id])=>projects.includes(id)).map(')
+    js=section(js,'  const sampleProduct=', '  const profileControl=',"  const sampleLink='';\n")
+    js=js.replace('Simulação com os preços avulsos do catálogo.', 'Os itens serão adicionados separadamente pelos valores da VTEX.')
+    js=js.replace('Escolha as essências para velas e, se quiser, acrescente um corante na sua cor preferida.', 'Escolha as essências para velas disponíveis no catálogo.')
+    js=js.replace("    room.querySelector('[data-kit-add]').disabled=!kitParts(draftRecord()).length;", """    const over=lines.some(x=>x.qty>offerLimit(x.o));
+    if(over)room.querySelector('[data-kit-limit]').textContent='Escolha uma quantidade menor para os itens sem estoque suficiente.';
+    room.querySelector('[data-kit-add]').disabled=over||!kitParts(draftRecord()).length;""")
+    return js
+
+
+def scripts(name, body):
+    out=navigation.adapt_js(name,body) if name in ('taxonomy.js','departments.js','navigation.js','scent-guide.js') else body
+    if name=='home.js': out=home(out)
+    if name=='kit-builder.js':out=kits(out)
+    if name=='kit-pdp.js':out="'use strict';\nfunction isComponentKit(){return false;}\n"
+    if name=='volume-pricing.js':out="'use strict';\nconst previewQuantityPrices=new Map();\n"
+    if name=='departments.js':
+        out=out.replace('[p.name,p.sku,...membership(p)', '[p.name,p.sku,...availableOffers(p).flatMap(o=>[o.sku,o.ref,o.label]),...membership(p)')
+    if name=='storefront.js':
+        out=commerce.adapt(out)
+        out=out.replace("function renderProduct(p){productDetail(p);}", "function renderProduct(p){productDetail(p);refreshPDP(p);}")
+        out=out.replace("  '<div class=\"bag-footer\">'+subtotalMarkup(cart)+primary+'</div>':empty;", """  '<div class="bag-footer">'+subtotalMarkup(cart)+primary+'</div>':empty;
+if(cart.rows)refreshCart();""")
+        out=out.replace("bag=cleanBag(readLocal(commerceKeys.bag));", (HERE/'offers_vtex.js').read_text()+'\n'+"bag=cleanBag(readLocal(commerceKeys.bag));")
+        out=out.replace("label.textContent='Harmonia Prime · Programa de fidelidade';", "label.textContent='Prévia · VTEX · '+source.vtexCatalog.display;")
+    if name=='navigation.js':out=out.replace("const item = pp.get(id.slice(8));","const item = routeProduct(id.slice(8));")
+    return out
+
+
+def build(site,products,live_api=''):
+    site=Path(site)
+    info=prepare(products)
+    htmls={path:path.read_text() for path in site.rglob('index.html')}
+    assert len(htmls)==2
+    source=json.loads(SOURCE.search(htmls[site/'index.html'])[2])
+    source['productInfo']=info
+    navigation.remap(source,products)
+    curate(source,products,info)
+    for p in products:
+        for field in ('description','specs','images','family'):
+            p.pop(field,None)
+        for o in p['offers']:
+            o.pop('images',None)
+    live=[p for p in products if p['offers']]
+    now=datetime.now(timezone.utc)
+    metadata={'account':'harmoniaromas','channel':'1','version':os.environ.get('GITHUB_SHA','local'),
+              'updatedAt':now.isoformat(timespec='seconds'),'display':now.astimezone(ZoneInfo('America/Sao_Paulo')).strftime('%d/%m %H:%M'),
+              'products':len(products),'offered':len(live),'skus':sum(len(p['offers']) for p in products),
+              'liveApi':live_api}
+    print('Resumo público',metadata)
+    source['vtexCatalog']=metadata
+    for p in live:
+        for o in p['offers']:
+            if o['sku']=='400':print('Controle SKU 400',p['name'],o['price'],o['seller'])
+    (site/'catalogo-vtex.json').write_text(compact(metadata))
+    payload=compact(source)
+    for file in htmls:
+        body,n=SOURCE.subn(lambda m:m[1]+payload+m[3],htmls[file])
+        assert n==1
+        if file==site/'index.html':
+            body=re.sub(r'(<main\b[^>]*>).*?(</main>)',lambda m:m[1]+'<p role="status">Carregando a seleção da Harmonia…</p>'+m[2],body,count=1,flags=re.S)
+        htmls[file]=body.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>')
+    for name in ('home.js','storefront.js','navigation.js','customer-care.js','edition.css','departments.js','kit-pdp.js','kit-builder.js','taxonomy.js','scent-guide.js','volume-pricing.js'):
+        f=site/name
+        code=scripts(name,f.read_text()) if name.endswith('.js') else f.read_text()+'\n'+STYLE
+        f.write_text(code)
+        if name.endswith('.js'):
+            subprocess.run(['node','--check',str(f)],check=True)
+        old=list(site.glob(f'{f.stem}.*{f.suffix}'))
+        if len(old)>1: raise ValueError('Múltiplas versões de '+name)
+        previous=old[0] if old else f
+        new=site/f'{f.stem}.{hashlib.sha256(code.encode()).hexdigest()[:16]}{f.suffix}'
+        for page,html in htmls.items():
+            if './'+previous.name not in html:raise ValueError('Arquivo ausente: '+previous.name)
+            htmls[page]=html.replace('./'+previous.name,'./'+new.name)
+        if previous!=new and previous!=f:previous.unlink()
+        new.write_text(code)
+    for path,html in htmls.items():
+        path.write_text(html)
+        for ref in re.findall(r'<(?:script|link)\b[^>]+(?:src|href)="\./([^"?]+)"',html):
+            if not (site/ref).is_file():raise ValueError(ref)
+
+
+STYLE="""
+.retail-buy>button[data-retail-buy]{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-height:44px;border:1px solid #283e36;background:#283e36;color:white;border-radius:8px;cursor:pointer;font:inherit;font-weight:600;padding:10px}
+.retail-buy>button[data-retail-buy]:hover{background:#395848}
+.retail-buy svg{width:18px;height:18px}
+.retail-card .retail-picture img,.bag-line img,.pf-gallery img{object-fit:contain}
+.retail-card .retail-configuration,.retail-native,.retail-native select,.pf-options{min-width:0;max-width:100%}
+.pf-options button,.retail-native select,.one-presentation{overflow-wrap:anywhere;white-space:normal}
+.retail-card .retail-title,.pf-buy h1{overflow-wrap:anywhere}
+.vtex-updated{display:block;font-size:12px;line-height:1.45;color:#556159;margin:10px 0}
+.bag-checkout[aria-disabled=true]{pointer-events:none;opacity:.6}
+.pf-buyline[hidden],#pf-native[hidden]{display:none!important}
+"""
+
+
+def live_origin(products):
+    # An API whose policy disallows Pages stays server-side. Do not send customer data.
+    from urllib.request import build_opener, Request
+    origin='https://rodrigocursi.github.io'
+    sample=next(p for p in products if p['offers'])
+    for host in catalog.HOSTS:
+        endpoint='https://'+host+catalog.SEARCH
+        try:
+            request=Request(endpoint+'?sc=1&fq=productId%3A'+sample['id'],headers={'Origin':origin,'Accept':'application/json'})
+            with build_opener(catalog.NoRedirect()).open(request,timeout=8) as response:
+                allow=response.headers.get('Access-Control-Allow-Origin','')
+                data=json.loads(response.read(4000000))
+                if allow in (origin,'*') and len(data)==1 and str(data[0]['productId'])==sample['id']:
+                    return endpoint
+        except Exception as e:
+            print('Consulta no navegador não confirmada',host,type(e).__name__)
+    return ''
+
+
+if __name__=='__main__':
+    products=catalog.fetch_catalog()
+    if sum(bool(p['offers']) for p in products)<500:
+        raise SystemExit('Carga abaixo do mínimo da homologação de dezembro. Conferir o catálogo antes de substituir a prévia.')
+    build(sys.argv[1],products,live_origin(products))
