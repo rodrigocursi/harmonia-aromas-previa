@@ -1,0 +1,375 @@
+/* Harmonia • feedback da prévia. Carregar após os estilos do tema. */
+:root {
+  --ha-ink: #17130f;
+  --ha-sand: #f5f1ea;
+  --ha-champagne: #e4ce9a;
+  --ha-gold: #c29b40;
+  --ha-rule: #dedbd4;
+  --ha-secondary: #585754;
+  --ha-small: .8125rem;
+  --ha-text: .9375rem;
+  --ha-heading: clamp(1.5rem, 2.45vw, 2.125rem);
+  --ha-title: clamp(1.625rem, 3vw, 2.5rem);
+}
+html:root, body, body .ha-home, body .pf, body .story {
+  --ink: var(--ha-ink);
+  --espresso: var(--ha-ink);
+  --coffee: var(--ha-ink);
+  --wine: var(--ha-ink);
+  --pf-wine: var(--ha-ink);
+  --cherry: var(--ha-ink);
+  --cherry-dark: var(--ha-ink);
+  --darkwine: #000;
+  --card-ink: var(--ha-ink);
+  --body8: var(--ha-ink);
+  --edition-ink: var(--ha-ink);
+  --edition-cream: var(--ha-champagne);
+  --edition-line: var(--ha-rule);
+  --atelier-line: var(--ha-rule);
+  --muted: var(--ha-secondary);
+  --rose: var(--ha-sand);
+  --atelier-paper: #fff;
+  --ha-menu-detail: var(--ha-gold);
+  color: var(--ha-ink);
+}
+body, body > header, body .nav-bar, body #panel {background:#fff}
+body :is(a,button,input,select,summary,textarea):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+body :is(input[type="checkbox"], input[type="radio"]) {accent-color:var(--ha-ink)}
+body .ha-home .shop-heading h2, body .ha-home .ha-recipe-guide h2,
+body .ha-home .ha-partner h2, body .ha-stories h2, body .pf .pf-section h2,
+body .kit-room :is(.kit-step,.kit-summary) h2, body footer .ha-news h2 {
+  font: 560 var(--ha-heading)/1.14 var(--fs-text-face-title);
+  letter-spacing:-.035em;
+  overflow-wrap:anywhere;
+}
+body .catalog-room :is(.dept-cover h1,.plp-category h1,.plp-title),
+body .reader .reader-cover h1, body .pf .pf-buy h1, body .pf-directory h1 {
+  font-size:var(--ha-title);
+  line-height:1.12;
+  letter-spacing:-.035em;
+  overflow-wrap:anywhere;
+}
+/* Cabeçalho. Os quatro destinos permanecem acessíveis em telas estreitas. */
+body header .top {padding-block:0;background:var(--ha-ink);color:#fff;letter-spacing:0}
+.top .utility-inner {min-width:0;justify-content:center}
+.top .utility-inner nav {
+  display:flex;
+  flex:1 1 auto;
+  min-width:0;
+  gap:clamp(1.2rem,3vw,3rem);
+  justify-content:center;
+  align-items:stretch;
+}
+.top .utility-inner nav > a:nth-child(n) {
+  display:inline-flex;
+  align-items:center;
+  flex:none;
+  min-height:36px;
+  font-size:var(--ha-small);
+  font-weight:500;
+  line-height:1.25;
+  white-space:nowrap;
+}
+.top .utility-inner nav a[href*="prime" i] {color:var(--ha-champagne);font-weight:700}
+.top .utility-inner nav a:focus-visible {outline-offset:-2px}
+body .head .search {background:var(--ha-sand);border-color:var(--ha-rule)}
+body .head .search:focus-within {border-color:var(--ha-ink)}
+body .head .search input:focus-visible {outline-offset:-3px}
+body .head .tools :is(a,button) {min-height:44px}
+body .nav-pair .menu-label, body #nav .nav-trigger, body #nav .nav-trigger .menu-icon,
+body #nav .nav-trigger:is(:hover,:focus-visible,[aria-expanded=true]) .menu-icon,
+body #panel .menu-icon {color:var(--ha-ink);--ha-menu-detail:var(--ha-gold)}
+body #nav .nav-trigger[aria-expanded=true] {border-color:var(--ha-gold)}
+body #panel .mega-body {display:block}
+body #panel .mega-body .menu-icon, body #panel .mega-body img,
+body #panel .mega-picture:after, body #panel .mega-foot .menu-icon {display:none}
+body #panel .mega-picture {
+  display:block;
+  min-height:0;
+  max-height:none;
+  background:transparent;
+  overflow:visible;
+}
+body #panel .mega-picture a {
+  width:fit-content;
+  min-height:40px;
+  padding:6px 0;
+  font-size:var(--ha-text);
+  color:var(--ha-ink);
+  text-decoration:underline;
+  text-underline-offset:4px;
+}
+body #panel .mega-picture a:hover {color:var(--ha-ink)!important}
+body #panel .mega-groups h3 {font-size:var(--ha-text);letter-spacing:0;font-weight:650}
+body #panel .mega-groups :is(a,h3), body .dept-children a.branch-featured {color:var(--ha-ink)}
+body #panel .mega-groups a {max-width:100%;overflow-wrap:anywhere}
+body #panel .mega-groups .menu-label {display:inline;white-space:normal}
+body #panel .mega-groups a:hover {text-decoration:underline;text-underline-offset:4px}
+@media (max-width:750px) {
+  .top .utility-inner nav {overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
+  .top .utility-inner nav > a:nth-child(n) {min-height:40px;font-size:.75rem}
+  body #panel .mega-groups a {min-height:42px;padding-block:10px}
+  body #panel .mega-title h2 {font-size:1.375rem;overflow-wrap:anywhere}
+}
+@media (max-width:680px) {
+  body .head.frame {column-gap:12px;row-gap:12px;padding-block:10px}
+  body .head .search-box {min-width:0;grid-column:1/-1;grid-row:2}
+  body .head .search input {min-height:44px;font-size:1rem;min-width:0}
+}
+/* A fotografia da campanha permanece original. O texto usa uma máscara neutra. */
+.ha-home .flagship {background-color:var(--ha-ink);color:white}
+.ha-home .flagship:after {background:linear-gradient(90deg, rgb(0 0 0 / .68), rgb(0 0 0 / .36) 45%, transparent 73%)}
+.ha-home .flagship .cover-signature, .ha-home .flagship .bottle-copy h1 em,
+.ha-home .brand-banner :is(p,h2 em) {color:var(--ha-champagne)}
+.ha-home .flagship .bottle-copy p {color:white;font-size:var(--ha-text)}
+.ha-home .flagship .flagship-product {
+  max-width:min(21rem,38%);
+  background:rgb(23 19 15 / .82);
+  color:#fff;
+  border-color:var(--ha-champagne);
+  overflow-wrap:anywhere;
+}
+.ha-home .flagship .creation-actions {gap:10px}
+.ha-home .flagship .creation-actions .light-action, .ha-home .ha-download {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:var(--ha-text);
+  font-weight:650;
+  line-height:1.3;
+  margin:0;
+  border:1px solid transparent;
+  border-radius:4px;
+  min-height:44px;
+  padding:11px 17px;
+  text-decoration:none;
+}
+.ha-home .flagship .creation-actions .light-action {background:var(--ha-champagne);color:var(--ha-ink)}
+.ha-home .flagship .creation-actions a.light-action {background:rgb(0 0 0 / .45);color:white;border-color:currentColor}
+.ha-home .flagship .creation-actions .light-action:is(:hover,:focus-visible) {background:#fff;color:var(--ha-ink);outline-color:#fff}
+@media (max-width:760px) {
+  .ha-home .flagship .flagship-inner {width:100%;padding:22px var(--gutter);gap:28px}
+  .ha-home .flagship:after {background:linear-gradient(90deg, rgb(0 0 0 / .77), rgb(0 0 0 / .47) 60%, rgb(0 0 0 / .08))}
+  .ha-home .flagship .bottle-copy {width:100%;min-width:0}
+  .ha-home .flagship .bottle-copy h1 {font-size:clamp(1.9rem,8.5vw,3.5rem);line-height:1.07}
+  .ha-home .flagship .bottle-copy h1 em {white-space:normal}
+  .ha-home .flagship .bottle-copy p {max-width:22ch}
+  .ha-home .flagship .creation-actions {display:grid;grid-template-columns:1fr 1fr;max-width:23rem;gap:8px}
+  .ha-home .flagship .creation-actions .light-action {font-size:.8125rem;padding-inline:7px;text-align:center}
+  .ha-home .flagship .flagship-product {max-width:100%;padding:8px 12px;align-self:flex-end}
+  .ha-home .flagship-product strong {font-size:1.25rem}
+  .ha-home .flagship-product b {font-size:1rem}
+}
+/* Seções por intenção, receitas e famílias. */
+.ha-home :is(.project-band,.kit-section,.support-band,.family-content) {background:var(--ha-sand);border-color:var(--ha-rule)}
+.ha-home .project-shortcuts h2, .ha-home .project-shortcuts h2 em,
+.ha-home .shortcut-list a, .ha-home .shortcut-list a:hover, .ha-home .scent-picks small,
+.ha-home .service-line :is(strong,.icon), .ha-home .family-list .scent-options .menu-icon,
+.ha-home .service-line .menu-icon {color:var(--ha-ink);--ha-menu-detail:var(--ha-gold)}
+.ha-home .shortcut-list .menu-icon {color:var(--ha-ink);background:white;border-color:var(--ha-champagne);--ha-menu-detail:var(--ha-gold)}
+.ha-home .shortcut-list a:is(:hover,:focus-visible) .menu-icon,
+.ha-home .family-list .scent-options button[aria-pressed=true],
+.ha-home .atelier-shelf .shelf-controls nav button[aria-pressed=true],
+.ha-home .kit-controls button:enabled:is(:hover,:focus-visible) {
+  background:var(--ha-ink);
+  color:white;
+  border-color:var(--ha-ink);
+  --ha-menu-detail:var(--ha-champagne);
+}
+.ha-home .shortcut-list a:focus-visible .menu-icon {outline-color:var(--ha-ink)}
+.ha-home .shortcut-list .menu-label {width:100%;overflow-wrap:anywhere}
+.ha-home .family-list .scent-options button[aria-pressed=true] .menu-icon {color:white;--ha-menu-detail:var(--ha-champagne)}
+.ha-home .family-list .scent-options button {min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.ha-home .family-list .scent-options button .menu-icon {flex:none}
+.ha-home .family-list, .ha-home .family-photo, .ha-home .scent-picks a > div {min-width:0;overflow-wrap:anywhere}
+.ha-home .family-content {grid-template-columns:minmax(0,1fr) minmax(0,1.28fr)}
+.ha-home .family-photo span {font-size:clamp(2rem,4.25vw,4.5rem)}
+.ha-home .scent-picks {display:grid;grid-auto-rows:minmax(6.75rem,auto);align-content:start;min-height:20.25rem}
+.ha-home .scent-picks .shot {background:white}
+.ha-home .scent-picks .shot img {object-fit:contain}
+.ha-home .scent-picks .scent-size, .ha-home .scent-picks del, .ha-home .service-line small {color:var(--ha-secondary)}
+.ha-home .atelier-shelf .shelf-controls nav button {min-height:40px;font-size:var(--ha-small);line-height:1.25}
+.ha-home .ha-recipe-guide {gap:clamp(1.25rem,4vw,4rem);padding-block:clamp(1.5rem,3vw,3rem);align-items:stretch}
+.ha-home .ha-recipe-guide.ha-guide-text {grid-template-columns:1fr}
+.ha-recipe-guide .ha-eyebrow {font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;font-weight:650}
+.ha-home .ha-recipe-guide h2 {margin:8px 0 12px}
+.ha-home .ha-recipe-guide p, .ha-home .ha-partner p {margin:8px 0;color:var(--ha-secondary);font-size:var(--ha-text);line-height:1.5}
+.ha-home .ha-guide-actions {display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;margin:18px 0}
+.ha-home .ha-guide-actions a {min-height:44px;display:inline-flex;align-items:center;font-size:.875rem}
+.ha-home .ha-download {background:var(--ha-ink);color:white}
+.ha-home .ha-download:hover {background:#000;text-decoration:underline;text-underline-offset:4px}
+.ha-home .ha-recipe-guide .guide-links strong {font-size:1rem;line-height:1.3}
+.ha-home .ha-recipe-guide .guide-links a.blog-link {font-size:.875rem;display:flex;margin:0;border-bottom:0}
+.ha-home .ha-partner {display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;padding-block:2rem}
+.ha-home .ha-partner h2 {margin:0}
+.ha-home .ha-stories {padding-block:2rem}
+.ha-home .ha-stories > div {display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))}
+.ha-home .ha-stories figure {padding:1rem;border-left:2px solid var(--ha-gold)}
+.ha-home .ha-stories :is(figure,blockquote) {margin:0}
+.ha-home .ha-stories figcaption {margin-top:1rem;font-weight:600}
+@media (max-width:760px) {
+  .ha-home .family-content {grid-template-columns:minmax(0,1fr)}
+  .ha-home .family-photo {min-height:0;aspect-ratio:2.2}
+  .ha-home .family-photo span {font-size:clamp(1.65rem,7.8vw,3rem)}
+  .ha-home .ha-recipe-guide {grid-template-columns:minmax(0,1fr);gap:1rem}
+  .ha-home .project-shortcuts h2 em {display:inline}
+  .ha-home .scent-picks {grid-auto-rows:minmax(7.5rem,auto);min-height:22.5rem}
+  .ha-home .scent-picks>a {gap:8px}
+  .ha-home .scent-picks .shot {width:48px}
+  .ha-home .scent-picks strong {font-size:.875rem}
+  .ha-home .family-list .scent-options button {padding-inline:4px;gap:4px;font-size:.75rem}
+}
+@media (max-width:400px) {
+  .ha-home .family-list .scent-options button .menu-icon {display:none}
+  .ha-home .ha-guide-actions {display:grid;gap:4px}
+  .ha-home .ha-guide-actions .underlink {justify-content:center}
+}
+/* Um banner por categoria. O título continua no fluxo e a foto é decorativa. */
+.catalog-room :is(.dept-cover,.plp-category) {
+  position:relative;
+  isolation:isolate;
+  display:flex;
+  align-items:center;
+  background:var(--ha-ink);
+  color:white;
+  min-height:clamp(9rem,14vw,13rem);
+  border:0;
+  overflow:hidden;
+}
+.catalog-room :is(.dept-cover,.plp-category) > img {
+  position:absolute;
+  z-index:-2;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-height:none;
+  object-fit:cover;
+  object-position:65% 47%;
+}
+.catalog-room :is(.dept-cover,.plp-category)::before {
+  position:absolute;
+  content:'';
+  inset:0;
+  z-index:-1;
+  background:linear-gradient(90deg,rgb(0 0 0 / .87),rgb(0 0 0 / .67) 55%,rgb(0 0 0 / .15));
+}
+.catalog-room .dept-cover > div, .catalog-room .plp-category h1 {
+  min-width:0;
+  width:64%;
+  padding:clamp(1rem,2.5vw,2.5rem);
+}
+.catalog-room .dept-cover p {color:white;font-size:var(--ha-text);line-height:1.4}
+.catalog-room .dept-action {color:var(--ha-ink);background:var(--ha-champagne);border:0}
+.catalog-room .dept-children a, .catalog-room .selected-facet {background:var(--ha-sand);border-color:var(--ha-rule);color:var(--ha-ink)}
+.catalog-room .dept-children a:hover, .catalog-room .selected-facet:hover {background:var(--ha-champagne)}
+.catalog-facets .price-facet {display:none}
+.catalog-room .directory-tiles {grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:clamp(.75rem,1.4vw,1.5rem)}
+.catalog-room .directory-tiles a {display:flex;flex-direction:column;min-width:0;background:white;border:0}
+.catalog-room .directory-tiles a > div {min-width:0;overflow-wrap:anywhere;padding:1rem 0}
+.catalog-room .directory-tiles img {aspect-ratio:2.1;width:100%;height:auto;object-fit:cover}
+.catalog-room .directory-tiles h2 {font-size:clamp(1.125rem,1.6vw,1.5rem);font-weight:600;line-height:1.2;letter-spacing:-.02em}
+.catalog-room .directory-tiles p {color:var(--ha-secondary);margin-bottom:0}
+@media (max-width:760px) {
+  .catalog-room :is(.dept-cover,.plp-category) {min-height:7.5rem}
+  .catalog-room .dept-cover > div, .catalog-room .plp-category h1 {width:100%}
+  .catalog-room :is(.dept-cover,.plp-category)::before {background:linear-gradient(90deg,rgb(0 0 0 / .84),rgb(0 0 0 / .59))}
+  .catalog-room .dept-cover p {font-size:.875rem}
+}
+@media (max-width:620px) {
+  .catalog-room .directory-tiles {grid-template-columns:minmax(0,1fr)}
+  .catalog-room .directory-tiles a {
+    display:grid;
+    grid-template-columns:clamp(4.5rem,23vw,7.5rem) minmax(0,1fr);
+    align-items:center;
+    gap:14px;
+    padding-bottom:12px;
+    border-bottom:1px solid var(--ha-rule);
+  }
+  .catalog-room .directory-tiles img {aspect-ratio:1;align-self:start}
+  .catalog-room .directory-tiles a > div {padding:0}
+  .catalog-room .directory-tiles p {font-size:.8125rem;line-height:1.4;margin-top:5px}
+}
+/* Cores de interface compartilhadas entre catálogo, produto, kit e sacola. */
+body .pf :is(h1,.pf-section h2,.pf-jumps button,.pf-inline,.pf-service a),
+body .pf-directory h1, body .catalog-facets .facet-title h2,
+body .retail-card .retail-amount :is(strong,span), body .pf .retail-amount :is(strong,span),
+body .kit-room .scent-options b, body .kit-mode button, body .kit-projects a,
+body .kit-step [data-kit-size], body .kit-controls button {color:var(--ha-ink)}
+body .kit-summary, body .pf :is(.pf-bundle-summary,.pf-doc,.pf-tool), body .pf-directory>label {background:var(--ha-sand)}
+body .pf .pf-kicker, body .retail-card .retail-category, body .retail-card .retail-price del,
+body .pf :is(.pf-meta,.pf-short,.pf-lead), body .retail-price .stock-note {color:var(--ha-secondary)}
+body .pf .pf-options [aria-pressed=true], body .pf-pack a[aria-current=true],
+body .kit-step [aria-pressed=true], body .kit-mode [aria-pressed=true], body .kit-projects a[aria-current],
+body .filter-sheet .facet-apply, body .kit-room .kit-hero, body .ha-news-dialog .solid,
+body .story .story-nav, body .story .story-nav .story-top, body .reader .reader-cover,
+body .product-collection-badge, body .bag-checkout, body .pf-add:not(:disabled),
+body .retail-card .retail-buy button[data-retail-buy]:not(:disabled) {
+  background:var(--ha-ink);
+  border-color:var(--ha-ink);
+  color:white;
+}
+body .pf-add:not(:disabled):hover, body .retail-card .retail-buy button[data-retail-buy]:not(:disabled):hover,
+body .bag-checkout:hover {background:#000;box-shadow:inset 0 -3px var(--ha-gold)}
+body .kit-room .scent-options label:has(:checked) {background:var(--ha-sand);border-color:var(--ha-gold);box-shadow:inset 3px 0 var(--ha-gold)}
+/* Contato e serviços */
+body .footer {background:var(--ha-ink);color:white}
+.footer .footer-inner > div {min-width:0;overflow-wrap:anywhere}
+.footer .footer-links, .footer .footer-contact {color:white;font-size:.875rem;line-height:1.45}
+.footer .footer-contact h3, .footer .footer-inner h3 {color:var(--ha-champagne);font-size:1rem;line-height:1.2}
+.footer .footer-contact .footer-social {gap:10px}
+.footer .footer-contact .footer-social a {
+  width:44px;
+  height:44px;
+  color:var(--ha-ink);
+  background:var(--ha-sand);
+  border:0;
+}
+.footer .footer-contact .footer-social a:is(:hover,:focus-visible) {background:var(--ha-champagne);outline-color:white}
+.footer .ha-news-form .solid {background:var(--ha-champagne);color:var(--ha-ink)}
+.footer .ha-location {display:grid;gap:.4rem;padding-top:1.5rem;font-size:.875rem;color:var(--ha-sand)}
+.footer .ha-location address {font-style:normal}
+.footer .ha-location a {text-decoration:underline;text-underline-offset:.22em}
+@media (max-width:560px) {
+  .footer .footer-inner {grid-template-columns:minmax(0,1fr)}
+  .footer .footer-links {gap:2px}
+  .footer .footer-links > :is(a,button) {display:flex;align-items:center;min-height:38px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .ha-home *, .catalog-room *, body > header * {scroll-behavior:auto;transition:none}
+}
+/* Menu móvel e lista principal de categorias com nomes extensos. */
+body #panel .index-branch :is(a,.menu-label,.menu-label span) {
+  min-width:0;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+body #panel .index-branch > button {flex:none;min-width:44px}
+@media (max-width:620px) {
+  body #panel .mega-index {grid-template-columns:minmax(0,1fr)}
+}
+@media (min-width:751px) and (max-width:1240px) {
+  body #nav {height:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px;overflow:visible}
+  body #nav :is(.nav-trigger,.nav-pair,.nav-expand) {min-height:40px}
+}
+/* As mesmas cores no guia, no institucional e nas combinações. */
+body .ha-guide {
+  --hg-ink:var(--ha-ink);
+  --hg-muted:var(--ha-secondary);
+  --hg-paper:#fff;
+  --hg-rule:var(--ha-rule);
+  --hg-wine:var(--ha-ink);
+}
+body .head .tools b, body .ha-guide :is(.hg-pairings,.hg-cover), body .look-summary button,
+body .look-visual-items span, body .story :is(.story-purpose,.story-cta), body .family-photo {
+  color:white;
+  background-color:var(--ha-ink);
+}
+body .look-summary button:hover:not(:disabled), body .story .story-cta:hover {background:#000}
+body .story .story-people, body .ha-guide .hg-families, body .look-visual {background:var(--ha-sand)}
+body .look-room :is(.look-heading p,.look-panel p,.look-summary small), body .story .story-timeline li>span {color:var(--ha-secondary)}
+body .retail-choices button[aria-pressed=true] {background:var(--ha-sand);color:var(--ha-ink);border-color:var(--ha-ink)}
+body .retail-card .retail-title {color:var(--ha-ink)}
+body .retail-card .retail-description {color:var(--ha-secondary)}

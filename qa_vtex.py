@@ -27,6 +27,9 @@ def qa(page, url, products, width, folder):
         print(width, path[:130] or '/', target, 'OK')
     # The local test server has a different origin from Pages. No credentials.
     visit('', '#home-merch .retail-card')
+    assert page.locator('header a[href*="harmonia-prime"]').count(), 'Entrada do Prime ausente'
+    assert page.locator('.retail-card .ha-details').count(), 'Ação secundária ausente'
+    assert page.locator('.ha-recipe-guide .ha-download').count(), 'Guia de receitas ausente'
     if width==1440:
         # First paint uses the same VTEX offers, without any stale prices from the ZIP.
         home=folder/'index.html'
@@ -64,6 +67,11 @@ def qa(page, url, products, width, folder):
         visit('#/produto/'+quote(key(soldout),safe=''),'#detail-price .stock-note')
         assert not page.locator('.pf-buy [data-add]').count()
     visit('#/produto/'+quote(key(sample),safe='')+'?sku='+sample['offers'][0]['sku'],'.pf-buy [data-add]')
+    if width<=390:
+        button=page.locator('.pf-buy [data-add]').first
+        box=button.bounding_box()
+        assert box and box['y']>=0 and box['y']+box['height']<=page.viewport_size['height']+1, ('Compra fora da tela', box)
+        assert page.locator('body').evaluate('e=>e.scrollWidth<=innerWidth+3'), 'Largura da página de produto'
     selected=sample['offers'][0]
     if len(sample['offers'])>1:
         if page.locator('[data-variant="1"]').count():
@@ -106,8 +114,8 @@ def main():
         print('HTML inicial',path or '/',response.status,len(source['products']))
     with sync_playwright() as runner:
         browser=runner.chromium.launch(channel='chrome',headless=True)
-        for width in (1440,390):
-            page=browser.new_page(viewport={'width':width,'height':880},locale='pt-BR')
+        for width in (1440,390,375):
+            page=browser.new_page(viewport={'width':width,'height':812 if width==375 else 880},locale='pt-BR')
             qa(page,url,source['products'],width,folder)
             page.close()
         browser.close()

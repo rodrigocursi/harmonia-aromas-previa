@@ -1,3 +1,15 @@
+function vtPaymentOptions(sale){
+  let pix=null,card=null;
+  for(const r of Array.isArray(sale.Installments)?sale.Installments:[]){
+    if(!r||r.InterestRate!==0)continue;
+    const count=r.NumberOfInstallments,value=r.Value,total=r.TotalValuePlusInterestRate;
+    if(!Number.isInteger(count)||count<1||count>48||!Number.isFinite(total)||total<=0||!Number.isFinite(value)||value<=0||Math.abs(value*count-total)>count*.01+.000001)continue;
+    const name=String(r.PaymentSystemName||'').trim().toLowerCase(),group=String(r.PaymentSystemGroupName||'').toLowerCase();
+    if((name==='pix'||group==='pix')&&count===1&&total<=sale.Price)pix=value;
+    else if((['creditcardpaymentgroup','creditcard'].includes(group)||['visa','mastercard','amex','elo','hipercard'].includes(name))&&Math.abs(total-sale.Price)<.005&&count>(card?.count||0))card={count,value};
+  }
+  return {pix,card};
+}
 // The server enables this only if VTEX explicitly accepts the Pages origin.
 // A visitor never sends account data, credentials, basket contents or a postcode.
 const lastOfferCheck = new Map(), vtPending = new Map();
@@ -31,7 +43,7 @@ function freshOffer(p){
         if(sale?.IsAvailable!==true||!Number.isFinite(sale.Price)||sale.Price<=0||!Number.isFinite(sale.AvailableQuantity)||sale.AvailableQuantity<1)
           return {available:false,qty:0};
         const listPrice=Number.isFinite(sale.ListPrice)&&sale.ListPrice>sale.Price?sale.ListPrice:sale.Price;
-        return {available:true,qty:Math.min(99,Math.floor(sale.AvailableQuantity)),price:sale.Price,listPrice};
+        return {available:true,qty:Math.min(99,Math.floor(sale.AvailableQuantity)),price:sale.Price,listPrice,payments:vtPaymentOptions(sale)};
       });
       p.offers.forEach((o,i)=>Object.assign(o,next[i]));
       lastOfferCheck.set(p.id,Date.now());

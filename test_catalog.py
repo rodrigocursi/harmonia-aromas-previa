@@ -131,5 +131,15 @@ class Paging(unittest.TestCase):
         self.assertEqual(pages.call_args.args[0], 'harmoniaromas.myvtex.com')
 
 
-if __name__ == '__main__':
+
+class Payments(unittest.TestCase):
+    def test_payment_conditions(self):
+        self.assertEqual(catalog._payment_options({},100),dict(pix=None,card=None))
+        valid=dict(PaymentSystemName='Pix', InterestRate=0, NumberOfInstallments=1,Value=98,TotalValuePlusInterestRate=98)
+        visa=dict(valid,PaymentSystemName='Visa',Value=50,NumberOfInstallments=2,TotalValuePlusInterestRate=100)
+        self.assertEqual(catalog._payment_options({'Installments':[valid,visa]},100),dict(pix=98,card=dict(count=2,value=50)))
+        for mistaken in (dict(valid,InterestRate=1),dict(valid,Value=101),dict(visa,TotalValuePlusInterestRate=92),dict(visa,PaymentSystemName="Boleto")):
+            self.assertEqual(catalog._payment_options({'Installments':[mistaken]},100),dict(pix=None,card=None))
+
+if __name__=='__main__':
     unittest.main()

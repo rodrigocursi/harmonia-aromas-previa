@@ -180,6 +180,28 @@ def _positive(value):
     return (type(value) in (int, float) and math.isfinite(value) and value > 0)
 
 
+def _payment_options(offer, price):
+    """Only explicit interest-free options for the same seller and one SKU."""
+    pix, card = None, None
+    for row in _list(offer.get("Installments")):
+        if not isinstance(row, dict) or row.get('InterestRate') != 0:
+            continue
+        count, value = row.get('NumberOfInstallments'), row.get('Value')
+        total = row.get('TotalValuePlusInterestRate')
+        if type(count) is not int or not 1 <= count <= 48 or not _positive(value) or not _positive(total):
+            continue
+        if abs(value * count - total) > count * .01 + 1e-6:
+            continue
+        name = str(row.get('PaymentSystemName') or '').lower().strip()
+        group = str(row.get('PaymentSystemGroupName') or '').lower()
+        if (name == 'pix' or group == 'pix') and count == 1 and total <= price:
+            pix = value
+        elif group in ('creditcardpaymentgroup','creditcard') or name in ('visa','mastercard','amex','elo','hipercard'):
+            if abs(total - price) < .005 and (not card or count > card['count']):
+                card = dict(count=count, value=value)
+    return dict(pix=pix, card=card)
+
+
 def _sale(item):
     # Keep the channel's default seller when available. Never combine a
     # seller's price with another seller's inventory or checkout identifier.
@@ -194,7 +216,7 @@ def _sale(item):
             continue
         listed = offer.get('ListPrice')
         return dict(seller=sid, price=price, qty=min(99, int(stock)), available=True,
-                    listPrice=listed if _positive(listed) and listed > price else price)
+                    payments=_payment_options(offer, price), listPrice=listed if _positive(listed) and listed > price else price)
     return None
 
 

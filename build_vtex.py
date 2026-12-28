@@ -196,7 +196,30 @@ def scripts(name, body):
         out=out.replace("  '<div class=\"bag-footer\">'+subtotalMarkup(cart)+primary+'</div>':empty;", """  '<div class="bag-footer">'+subtotalMarkup(cart)+primary+'</div>':empty;
 if(cart.rows)refreshCart();""")
         out=out.replace("bag=cleanBag(readLocal(commerceKeys.bag));", (HERE/'offers_vtex.js').read_text()+'\n'+"bag=cleanBag(readLocal(commerceKeys.bag));")
-        out=out.replace("label.textContent='Harmonia Prime · Programa de fidelidade';", "label.textContent='Prévia · VTEX · '+source.vtexCatalog.display;")
+        out=section(out, '  if(loyalty){', "  document.getElementById('nav')", """  if(loyalty){
+    loyalty.href='https://www.harmoniaromas.com.br/pagina/harmonia-prime.html';
+    loyalty.textContent='Harmonia Prime';
+  }
+""")
+        out=section(out, "  if(r.type==='pagina' && ii.get(r.id)?.name===guideLinks.prime){", "  if(Object.hasOwn(vtexRoutes", """  if(r.type==='pagina' && ii.get(r.id)?.name===guideLinks.prime){
+    location.replace('https://www.harmoniaromas.com.br/pagina/harmonia-prime.html');
+    return;
+  }
+""")
+        out=out.replace("const terms=searchable(q).split", "const terms=retailSearch(q).split")
+        out+='\n;'+(HERE/'design-feedback.js').read_text()
+    if name=='departments.js':
+        out=out.replace('const words=searchable(q).trim()', 'const words=retailSearch(q).trim()')
+        out+="""
+function retailSearch(query){
+  const term=searchable(query).trim().replace(/\\s+/g,' ');
+  // Normalize close spelling variants only when this catalog has the matching name.
+  if(/\\bla vies? est bell[ei]\\b/.test(term)&&products.some(p=>searchable(p.name).includes('la vies est belli'))){
+    return term.replace(/\\bla vies? est bell[ei]\\b/,'la vies est belli');
+  }
+  return term;
+}
+"""
     if name=='navigation.js':out=out.replace("const item = pp.get(id.slice(8));","const item = routeProduct(id.slice(8));")
     return out
 
@@ -237,7 +260,7 @@ def build(site,products,live_api=''):
         htmls[file]=body.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>')
     for name in ('home.js','storefront.js','navigation.js','customer-care.js','edition.css','departments.js','kit-pdp.js','kit-builder.js','taxonomy.js','scent-guide.js','volume-pricing.js'):
         f=site/name
-        code=scripts(name,f.read_text()) if name.endswith('.js') else f.read_text()+'\n'+STYLE
+        code=scripts(name,f.read_text()) if name.endswith('.js') else f.read_text()+'\n'+STYLE+'\n'+(HERE/'design-feedback.css').read_text()+'\n'+PURCHASE_STYLE
         f.write_text(code)
         if name.endswith('.js'):
             subprocess.run(['node','--check',str(f)],check=True)
@@ -267,6 +290,28 @@ STYLE="""
 .vtex-updated{display:block;font-size:12px;line-height:1.45;color:#556159;margin:10px 0}
 .bag-checkout[aria-disabled=true]{pointer-events:none;opacity:.6}
 .pf-buyline[hidden],#pf-native[hidden]{display:none!important}
+"""
+
+
+PURCHASE_STYLE="""
+body .retail-card .retail-buy{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:3px;width:100%;min-width:0}
+body .retail-card .retail-buy .ha-details{color:#17130f;background:transparent;border:0;outline-offset:2px;display:flex;justify-content:center;align-items:center;height:auto;min-height:40px;font-size:.875rem;text-decoration:underline;text-underline-offset:3px}
+body .retail-card .retail-buy :is(button[data-retail-buy],a.ha-choose){height:auto;min-height:46px;padding:9px 6px;background:#17130f;color:#fff;border:1px solid #17130f;line-height:1.25;font-size:clamp(.81rem,1.15vw,.975rem);white-space:normal;text-align:center;cursor:pointer}
+body .retail-card .retail-buy :is(button[data-retail-buy],a.ha-choose):hover{background:#343532}
+body .retail-price small.ha-method{display:block;color:#303730;font-size:.86rem;line-height:1.4;font-weight:500;overflow-wrap:anywhere}
+[data-mobile-selection]{display:none}
+@media(max-width:760px){
+  body:has(.pf-buyline:not([hidden])){padding-bottom:calc(105px + env(safe-area-inset-bottom))}
+  body .pf-buy .pf-buyline:not([hidden]){display:grid;position:fixed;inset:auto 0 0;z-index:22;background:white;border-top:1px solid #e3e1d9;padding:8px max(12px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));box-shadow:0 -4px 18px #17130f0c;grid-template-columns:minmax(102px,auto) minmax(0,1fr);gap:6px 10px;margin:0;width:auto}
+  body .pf-buyline [data-mobile-selection]{display:block;grid-column:1/-1;font-size:.9rem;line-height:1.22;font-weight:600;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;color:#17130f}
+  body .pf-buyline .pf-add{min-width:0;min-height:46px;color:white;background:#17130f;font-size:.95rem;padding:6px;line-height:1.2}
+  body .pf-buyline .pf-add svg{display:none}
+  body .pf-buyline .pf-step{display:flex;width:109px;min-width:0;justify-content:space-between}
+  body .pf-step :is(input,button){min-width:0;max-width:37px;flex:1;padding:0}
+  body:has(.pf-buyline:not([hidden])) .ha-whatsapp{bottom:calc(104px + env(safe-area-inset-bottom))}
+  body:has(.pf-buyline:not([hidden])) :is(input,select,a,button){scroll-margin-bottom:120px}
+  body:has([data-drawer-open],dialog[open],header [aria-expanded=true]) .pf-buy .pf-buyline{visibility:hidden}
+}
 """
 
 

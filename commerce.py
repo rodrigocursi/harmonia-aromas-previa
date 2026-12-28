@@ -63,7 +63,9 @@ function displayPrice(p){
 function offerTerms(product,o){
   const original=Number.isFinite(o.listPrice)&&o.listPrice>o.price?o.listPrice:null;
   const discount=original?Math.floor(100*(1-o.price/original)+.0001):0;
-  return {price:o.price,original,discount,pix:null,installments:0};
+  const pix=o.payments?.pix,card=o.payments?.card;
+  return {price:o.price,original,discount,pix:Number.isFinite(pix)&&pix>0&&pix<=o.price?pix:null,
+    card:Number.isInteger(card?.count)&&card.count>0&&card.value>0&&Math.abs(card.value*card.count-o.price)<=.01*card.count+.000001?card:null};
 }
 function purchasableFromShelf(p,o){
   return !!o && !p.requiresConfiguration && !o.requiresConfiguration && offers(p).includes(o);
@@ -74,15 +76,19 @@ function shelfPrice(p,offer){
   const t=offerTerms(p,chosen);
   return '<div class="retail-price" data-fs-product-price>'+
     (t.original?'<del aria-label="Preço anterior '+esc(currency(t.original))+'">'+currency(t.original)+'</del>':'')+
-    '<div class="retail-amount"><strong>'+currency(t.price)+'</strong></div></div>';
+    '<div class="retail-amount"><strong>'+currency(t.price)+'</strong></div>'+
+    (t.pix?'<small class="ha-method">'+currency(t.pix)+' no Pix</small>':'')+
+    (t.card?'<small class="ha-method">'+(t.card.count===1?currency(t.price)+' no cartão':t.card.count+'x de '+currency(t.card.value)+' sem juros')+'</small>':'')+'</div>';
 }
 """)
     replace("return safe((Number.isInteger(idx)?productMedia(product,rec).photos[idx]:'') || product.img,true);",
             "return safe(offer?.img,true)||safe(Number.isInteger(idx)?productMedia(product,rec).photos[idx]:'',true)||safe(product.img,true);")
     replace("  if (kitPdpProfile(product) || isComponentKit(product)) params.set('composicao',composition);\n","")
     block('function shelfAction(', 'function card(p,sku)', """function shelfAction(href,p,o){
-  if(purchasableFromShelf(p,o))return '<button type="button" data-retail-buy="'+esc(o.sku)+'" aria-label="Adicionar '+esc(p.name+' '+o.label)+' à sacola">Adicionar '+icon('bag')+'</button>';
-  return '<a href="'+esc(href)+'" aria-label="Ver produto '+esc(p.name)+'">Ver produto</a>';
+  const secondary='<a class="ha-details" href="'+esc(href)+'" aria-label="Ver produto '+esc(p.name)+'">Ver produto</a>';
+  if(purchasableFromShelf(p,o))return '<button type="button" data-retail-buy="'+esc(o.sku)+'" aria-label="Adicionar '+esc(p.name+' '+o.label)+' ao carrinho">Adicionar ao carrinho</button>'+secondary;
+  if(o&&nativeProductUrl(p,o))return '<a class="ha-choose" href="'+esc(nativeProductUrl(p,o))+'">Escolher opções</a>'+secondary;
+  return secondary;
 }
 """)
     replace("shelfAction(href)","shelfAction(href,p,offer)")
@@ -107,6 +113,13 @@ function shelfPrice(p,offer){
   }
   if(button){
     button.closest('.pf-buyline').hidden=!buyable;
+    button.disabled=!buyable||stock<1;
+  }
+  const bar=main.querySelector('[data-mobile-selection]');
+  if(bar&&button&&qty){
+    const count=Number(qty.value);
+    const valid=Number.isInteger(count)&&count>0&&count<=stock;
+    bar.textContent=buyable&&valid?offer.label+' · '+currency(count*Math.round(offer.price*100)/100):stock<1?'Limite de estoque atingido':'Confira a quantidade';
     button.disabled=!buyable||stock<1;
   }
   if(nativeLink){
@@ -247,5 +260,19 @@ function subtotalMarkup(cart){
 """)
     replace("previewLineLimit(bag[i].sku)", "offerLimit(lineOffer(bag[i]))")
     replace("loadKitBag();shopHeader();", "bag=cleanBag(readLocal(commerceKeys.bag));shopHeader();")
+    # Apply the rules to the approved Kit Look only, leaving Compre Junto optional.
+    a=s.index("function renderKitLook()")
+    b=s.index("// A persisted row",a)
+    look=s[a:b]
+    look=look.replace("Escolha todos os itens ou só os que faltam para criar seu perfume.", "Escolha uma apresentação de cada produto para completar o kit.")
+    look=look.replace("Marque os produtos e escolha a apresentação de cada um.", "Todos os itens fazem parte desta seleção.")
+    look=look.replace(' checked><span>', ' checked disabled hidden><span>')
+    look=look.replace('Adicionar selecionados à sacola','Adicionar kit ao carrinho')
+    look=look.replace('!selected.length;', 'selected.length!==items.length;').replace('if(add&&selected.length)addSelection(selected);','if(add&&selected.length===items.length)addSelection(selected);')
+    look=look.replace("const target=room.querySelector('[data-look-check=", "const target=room.querySelector('[data-look-offer=")
+    look=look.replace("if(items.length<2)", "if(items.length<2||items.length!==source.kitLook.length)")
+    s=s[:a]+look+s[b:]
+    replace('<div class="pf-buyline"><div class="pf-step">', '<div class="pf-buyline"><span data-mobile-selection></span><div class="pf-step">')
+    replace("  if(options)options.onchange=()=>refreshVariant(true);", """  if(options)options.onchange=()=>refreshVariant(true);
+  document.getElementById('quantity')?.addEventListener('input',()=>{document.getElementById('detail-price').innerHTML=priceLine(p);});""")
     return s
-
