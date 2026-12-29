@@ -2,7 +2,7 @@ name: Publicar vitrine Harmonia
 on:
   push:
     branches: [main]
-    paths: ['vitrine.zip', '*.patch', '*.py', '*.js', 'integration/**', '.github/workflows/publicar-vitrine.yml']
+    paths: ['vitrine.zip', '*.patch', '*.py', '*.js', 'design-feedback.css', 'integration/**', '.github/workflows/publicar-vitrine.yml']
   pull_request:
     branches: [main]
   schedule:
