@@ -373,3 +373,9 @@ body .look-room :is(.look-heading p,.look-panel p,.look-summary small), body .st
 body .retail-choices button[aria-pressed=true] {background:var(--ha-sand);color:var(--ha-ink);border-color:var(--ha-ink)}
 body .retail-card .retail-title {color:var(--ha-ink)}
 body .retail-card .retail-description {color:var(--ha-secondary)}
+
+/* Keep the edition or volume visible on narrow mobile product cards.
+   The existing subgrid aligns options and prices across the row. */
+@media (max-width: 389px) {
+  body .retail-card .retail-title { -webkit-line-clamp: 4; }
+}
