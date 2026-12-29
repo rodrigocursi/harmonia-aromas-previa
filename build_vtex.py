@@ -217,6 +217,13 @@ function retailSearch(query){
   if(/\\bla vies? est bell[ei]\\b/.test(term)&&products.some(p=>searchable(p.name).includes('la vies est belli'))){
     return term.replace(/\\bla vies? est bell[ei]\\b/,'la vies est belli');
   }
+  // Query only. HPM032 and HPM065 share an inspiration but are distinct products.
+  const alias=term.replace(/^(?:essencia de perfume|essencia|perfume) /,'').replace(/^dior | dior$/g,'');
+  let target;
+  if(alias==='sauvage')target='selwagen';
+  else if(/^(?:suavaje|(?:sauvage|suavaje) tradicional)$/.test(alias))target='selwagen tradicional';
+  else if(/^(?:sauvage|suavaje) elix[io]r$/.test(alias)||alias==='selwagen elixir')target='selwagen elixor';
+  if(target&&products.some(p=>['HPM032','HPM065'].includes(p.sku)&&searchable(p.name).includes(target)))return target;
   return term;
 }
 """
