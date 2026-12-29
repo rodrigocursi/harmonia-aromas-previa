@@ -1,6 +1,15 @@
 """Adapt the pinned approval storefront to the normalized, public VTEX catalog."""
 
+import os
+
+
 def adapt(s: str) -> str:
+    # The static preview cannot read the CMS. Keep this in sync with the
+    # promotion at build time. Zero hides the meter without changing checkout.
+    limit_cents = int(os.getenv('HARMONIA_FREE_SHIPPING_LIMIT_CENTS', '25000'))
+    if not 0 <= limit_cents < 2**53 - 1:
+        raise ValueError('Invalid free shipping limit in cents')
+
     def replace(old, new):
         nonlocal s
         if s.count(old) != 1:
@@ -245,13 +254,28 @@ const primary=url?'<p class="bag-preview-note" id="bag-preview-note">A VTEX conf
     rows+='<article class="bag-line">'+picture+'<div><a class="inline" href="'+esc(shelfProductLink(p,o))+'">'+esc(p.name)+'</a>'+
       '<small>'+esc(presentationText(o.label))+'</small><strong>'+currency(cents/100)+'</strong>'+controls+'</div></article>';
   });
-  return {rows,total};
+  // Both quantity changes and a VTEX price refresh replace these scrollable rows.
+  return {rows:rows?shippingMeter(total)+rows:'',total};
+}
+function shippingMeter(total){
+  const limit=__FREIGHT_LIMIT_CENTS__;
+  if(!limit||!Number.isSafeInteger(total)||total<=0)return '';
+  const target=limit+1; // The subtotal must strictly exceed the limit.
+  const left=target-total;
+  const title='Frete grátis no Sudeste acima de '+currency(limit/100);
+  const message=left>0
+    ?(left===1?'Falta ':'Faltam ')+currency(left/100)+' para atingir o valor mínimo. Consulte seu CEP no checkout.'
+    :'Valor mínimo atingido. Confirme o frete pelo CEP no checkout.';
+  const percent=left>0?Math.min(99,Math.floor(100*total/target)):100;
+  return '<div class="pf-meter"><strong>'+title+'</strong>'+
+    '<progress aria-label="'+esc(title)+'" value="'+percent+'" max="100"></progress>'+
+    '<small role="status">'+message+'</small></div>';
 }
 function refreshBagAfterEdit(){openDrawer('bag');}
 function subtotalMarkup(cart){
   return '<div class="total"><span>Subtotal dos produtos</span><strong>'+currency(cart.total/100)+'</strong></div>';
 }
-""")
+""".replace('__FREIGHT_LIMIT_CENTS__', str(limit_cents)))
     block("if(d.quick||d.add)", "if(d.line!==undefined", """if(d.quick||d.add){
   const p=pp.get(d.quick||d.add),qty=document.getElementById('quantity');
   if(!p||(d.add&&(!qty||!qty.reportValidity())))return;
